@@ -242,6 +242,9 @@
   .ts-slot-star-btn{font-size:11px;color:var(--gold-dim);background:none;border:none;padding:0 3px;line-height:1;}
   .ts-slot-star-btn.active{color:var(--status-follow);}
   .ts-slot-note-box{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;width:230px;background:var(--pitch-panel-raise);border:1px solid var(--gold-dim);border-radius:4px;padding:8px;z-index:5;}
+  /* posições junto às laterais do campo: a caixa de nota alinha-se com a posição em vez de ficar centrada, para não sair do campo (e ser cortada) */
+  .ts-edge-l .ts-slot-note-box{left:0;transform:none;}
+  .ts-edge-r .ts-slot-note-box{left:auto;right:0;transform:none;}
   .ts-slot-note-box textarea{width:100%;height:120px;background:rgba(18,39,31,.9);border:1px solid var(--line);border-radius:3px;color:var(--chalk);font-size:12.5px;padding:6px;resize:vertical;}
   .ts-slot-note-has{color:var(--gold);}
   /* modo de colocação: quando há um jogador selecionado na lista "por colocar", as posições vazias ficam com contorno tracejado a pulsar */
@@ -1665,7 +1668,7 @@ function headerPrimaryButtonHtml(){
   if(activeTab==='games') return `<button class="btn btn-primary" onclick="openGameFormModal()">+ Novo Jogo</button>`;
   if(activeTab==='shadowteams') return `<button class="btn btn-primary" onclick="openShadowTeamFormModal()">+ Nova Shadow Team</button>`;
   if(activeTab==='urgencia') return '';
-  if(activeTab==='calendario') return `<button class="btn btn-ghost" onclick="openCompetitionsImportModal()">Importar</button><button class="btn btn-ghost" onclick="openCompetitionsPdfModal()">Exportar PDF</button><button class="btn btn-primary" onclick="openCompetitionModal()">+ Nova Competição</button>`;
+  if(activeTab==='calendario') return `<button class="btn btn-ghost" onclick="openCompetitionsImportModal()">Importar</button><button class="btn btn-ghost" onclick="openEuropeanCleanupModal()">Limpar europeias</button><button class="btn btn-ghost" onclick="openCompetitionsPdfModal()">Exportar PDF</button><button class="btn btn-primary" onclick="openCompetitionModal()">+ Nova Competição</button>`;
   if(activeTab==='tatico') return activeTacticalSheetId ? '' : `<button class="btn btn-primary" onclick="openTacticalSheetFormModal()">+ Nova Folha Tática</button>`;
   return `<button class="btn btn-primary" onclick="openAddModal()">+ Novo Jogador</button>`;
 }
@@ -2773,7 +2776,7 @@ function renderClubDetailHtml(c){
       </div>
     </div>`;
   if(isNatl){
-    const natlGames = games.filter(g=>g.clubAId===c.id || g.clubBId===c.id).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    const natlGames = gamesByCreation(games.filter(g=>g.clubAId===c.id || g.clubBId===c.id));
     const rows = natlGames.length === 0
       ? `<p style="color:var(--muted);font-size:13px;">Ainda não há jogos observados desta seleção.</p>`
       : natlGames.map(g=>{
@@ -2938,9 +2941,13 @@ async function removeClub(id){
 }
 
 /* ---------------- games ---------------- */
+// ordem dos jogos nas listas: do mais recentemente criado para o mais antigo (não pela data do jogo)
+function gamesByCreation(list){
+  return list.slice().sort((a,b)=> (b.createdAt||0)-(a.createdAt||0) || (b.date||'').localeCompare(a.date||''));
+}
 function gamesListHtml(){
   if(games.length === 0) return `<p style="color:var(--muted);font-size:13px;">Ainda não registaste nenhum jogo.</p>`;
-  return games.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(g=>{
+  return gamesByCreation(games).map(g=>{
     const a = clubInfo(g.clubAId);
     const b = clubInfo(g.clubBId);
     const count = (g.playerIds||[]).length;
@@ -3986,7 +3993,7 @@ function tacticalSlotHtml(sheet, teamIdx, slotDef, maxYear){
   // ao ponto de deixar de caber as duas equipas sem scroll
   const isMobileExpanded = !!(tacticalMobileExpandedSlot && tacticalMobileExpandedSlot.sheetId===sheet.id && tacticalMobileExpandedSlot.teamIdx===teamIdx && tacticalMobileExpandedSlot.slotKey===slotDef.key);
   return `
-    <div class="ts-slot ${isFilled?'filled':''} ${isHighlighted?'oldest':''} ${isPlaceable?'placeable':''} ${isSwapSource?'swap-source':''} ${isSwapTarget?'swap-target':''} ${isMobileExpanded?'mobile-expanded':''}" id="${slotDomId(sheet.id, teamIdx, slotDef.key)}" style="left:${slotDef.x}%;top:${slotDef.y}%;" onclick="tacticalSlotClick('${sheet.id}',${teamIdx},'${slotDef.key}')">
+    <div class="ts-slot ${isFilled?'filled':''} ${isHighlighted?'oldest':''} ${isPlaceable?'placeable':''} ${isSwapSource?'swap-source':''} ${isSwapTarget?'swap-target':''} ${isMobileExpanded?'mobile-expanded':''} ${slotDef.x < 26 ? 'ts-edge-l' : (slotDef.x > 74 ? 'ts-edge-r' : '')}" id="${slotDomId(sheet.id, teamIdx, slotDef.key)}" style="left:${slotDef.x}%;top:${slotDef.y}%;" onclick="tacticalSlotClick('${sheet.id}',${teamIdx},'${slotDef.key}')">
       <div class="ts-slot-badge ${hasNotes?'has-notes':''}">${numTrim ? escapeHtml(numTrim) : '–'}</div>
       <div class="ts-slot-pos">${slotDef.label}</div>
       ${yearTrim ? `<div class="ts-slot-year">${escapeHtml(yearTrim)}</div>` : ''}
@@ -5855,6 +5862,51 @@ function parseCompetitionsImport(text){
     });
   });
   return {fresh, dup, bad};
+}
+/* ---------------- limpar do calendário os jogos das competições europeias ---------------- */
+// UEFA (Liga dos Campeões, Liga Europa, Liga Conferência, Youth League, Supertaça Europeia…) e competições "europeias" em geral
+const EURO_COMP_RE = /champions|liga dos campe|liga dos campeões|europa league|liga europa|conference league|liga confer|uefa|youth league|supertaça europeia|super cup|euro 20|europeu|taça uefa|taça das taças|nations league|liga das nações/i;
+function europeanCompetitions(){
+  return competitions.filter(c => EURO_COMP_RE.test([c.name, c.level, c.location].filter(Boolean).join(' ')))
+    .slice().sort((a,b)=> (a.startDate||'').localeCompare(b.startDate||'') || (a.name||'').localeCompare(b.name||''));
+}
+function openEuropeanCleanupModal(){
+  const list = europeanCompetitions();
+  const rows = list.map(c => `
+    <label style="display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);cursor:pointer;">
+      <input type="checkbox" class="ec_chk" value="${c.id}" checked onchange="updateEuropeanCleanupCount()" style="margin-top:3px;">
+      <span style="min-width:0;"><span style="display:block;font-weight:600;font-size:13.5px;">${escapeHtml(c.name)}</span><span style="display:block;font-size:12px;color:var(--muted);">${compMetaLabel(c)}</span></span>
+    </label>`).join('');
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="overlay" onclick="if(event.target===this) closeModal()">
+      <div class="modal">
+        <h2>Limpar competições europeias</h2>
+        ${list.length === 0
+          ? `<p style="color:var(--muted);font-size:13px;">Não encontrei no calendário nenhuma competição europeia (Liga dos Campeões, Liga Europa, Liga Conferência, UEFA Youth League, …).</p>
+             <div class="modal-actions"><button class="btn" onclick="closeModal()">Fechar</button></div>`
+          : `<p style="color:var(--muted);font-size:13px;margin:0 0 10px;">Encontrei <b>${list.length}</b> entrada${list.length===1?'':'s'} no calendário. Desmarca as que queres manter. <b>Esta ação não pode ser desfeita.</b></p>
+             <div style="max-height:46vh;overflow-y:auto;border-top:1px solid var(--line);">${rows}</div>
+             <div class="modal-actions">
+               <button class="btn" onclick="closeModal()">Cancelar</button>
+               <button class="btn btn-primary" id="ec_btn" onclick="submitEuropeanCleanup()">Eliminar ${list.length}</button>
+             </div>`}
+      </div>
+    </div>`;
+}
+function updateEuropeanCleanupCount(){
+  const n = document.querySelectorAll('.ec_chk:checked').length;
+  const b = document.getElementById('ec_btn');
+  if(b){ b.textContent = 'Eliminar ' + n; b.disabled = n === 0; }
+}
+async function submitEuropeanCleanup(){
+  const ids = new Set([...document.querySelectorAll('.ec_chk:checked')].map(x=>x.value));
+  if(ids.size === 0) return;
+  const before = competitions.length;
+  competitions = competitions.filter(c => !ids.has(c.id));
+  await saveData();
+  closeModal();
+  render();
+  showToast(`${before - competitions.length} entrada${before - competitions.length===1?'':'s'} eliminada${before - competitions.length===1?'':'s'} do calendário.`);
 }
 function openCompetitionsImportModal(){
   compImportParsed = null;
