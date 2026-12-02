@@ -1105,6 +1105,12 @@ const TACTICAL_FORMATIONS = {
     {key:'mdc2', label:'MDC', x:62, y:60}, {key:'ee', label:'EE', x:15, y:36}, {key:'moc', label:'MOC', x:50, y:34},
     {key:'ed', label:'ED', x:85, y:36}, {key:'pl', label:'PL', x:50, y:14},
   ]},
+  '4141': {label:'4-1-4-1', slots:[
+    {key:'gr', label:'GR', x:50, y:96}, {key:'dd', label:'DD', x:85, y:74}, {key:'dc1', label:'DC', x:62, y:76},
+    {key:'dc2', label:'DC', x:38, y:76}, {key:'de', label:'DE', x:15, y:74}, {key:'mdc', label:'MDC', x:50, y:60},
+    {key:'ed', label:'ED', x:85, y:40}, {key:'mc1', label:'MC', x:62, y:44}, {key:'mc2', label:'MC', x:38, y:44},
+    {key:'ee', label:'EE', x:15, y:40}, {key:'pl', label:'PL', x:50, y:14},
+  ]},
   '352': {label:'3-5-2', slots:[
     {key:'gr', label:'GR', x:50, y:96}, {key:'dc1', label:'DC', x:70, y:76}, {key:'dc2', label:'DC', x:50, y:78},
     {key:'dc3', label:'DC', x:30, y:76}, {key:'dd', label:'DD', x:90, y:50}, {key:'mc1', label:'MC', x:69, y:54},
@@ -3709,7 +3715,18 @@ async function toggleShadowTeamPlayer(shadowTeamId, playerId){
   if(idx === -1) st.playerIds.push(playerId); else st.playerIds.splice(idx,1);
   if(st.playerCategories) delete st.playerCategories[playerId];
   if(st.playerPositions) delete st.playerPositions[playerId];
+  // ao adicionar, a categoria já vem igual ao Enquadramento do perfil (Titular, Potencial Titular, Suplente, Potencial Plantel)
+  if(idx === -1){
+    const cat = shadowCatFromEnquadramento(players.find(x=>x.id===playerId));
+    if(cat){ if(!st.playerCategories) st.playerCategories = {}; st.playerCategories[playerId] = cat; }
+  }
   await saveData();
+}
+// categoria da Shadow Team correspondente ao Enquadramento do perfil ('' se não houver correspondência)
+function shadowCatFromEnquadramento(p){
+  if(!p || !p.enquadramento) return '';
+  const c = SHADOW_CATS.find(c => c.label === p.enquadramento);
+  return c ? c.v : '';
 }
 
 async function setShadowPlayerCategory(shadowTeamId, playerId, cat){
@@ -3772,7 +3789,8 @@ async function submitShadowTeamForm(editId, addPlayerId){
     const st = shadowTeams.find(s=>s.id===editId);
     if(st) st.name = name;
   } else {
-    shadowTeams.push({id: uid(), name, playerIds: addPlayerId ? [addPlayerId] : [], playerCategories: {}, createdAt: Date.now()});
+    const cats0 = {}; const c0 = addPlayerId ? shadowCatFromEnquadramento(players.find(x=>x.id===addPlayerId)) : ''; if(c0) cats0[addPlayerId] = c0;
+    shadowTeams.push({id: uid(), name, playerIds: addPlayerId ? [addPlayerId] : [], playerCategories: cats0, createdAt: Date.now()});
   }
   await saveData();
   closeModal();
@@ -5178,6 +5196,7 @@ function renderDossier(){
         <div class="pd-crumb"><button class="btn btn-ghost" onclick="closeDossier()">← Voltar</button><span class="pd-path">JOGADORES / ${club ? escapeHtml(club.name).toUpperCase() : 'SEM CLUBE'} / <b>${escapeHtml(p.name).toUpperCase()}</b></span></div>
         <div style="display:flex;gap:6px;">
           <button class="btn btn-export" onclick="exportPlayerReport('${p.id}')">⭳ Exportar relatório</button>
+          <button class="btn btn-export" onclick="exportPlayerPresentation('${p.id}')">✦ Ficha de apresentação</button>
           <button class="btn btn-ghost" onclick="openEditPlayerModal('${p.id}')">Editar</button>
           <button class="btn btn-ghost" onclick="removePlayer('${p.id}')">Eliminar ficha</button>
         </div>
@@ -5492,6 +5511,192 @@ function exportPlayerReport(id){
   if(!win){ showToast('O browser bloqueou a nova janela. Permite pop-ups para exportar o relatório.'); return; }
   win.document.open();
   win.document.write(html);
+  win.document.close();
+}
+
+
+/* ---------------- ficha de apresentação do jogador (para partilhar com outras pessoas) ---------------- */
+// separa o texto de uma nota pelos títulos Físico / Ofensivo / Defensivo / Mental; `pre` = texto antes do 1º título
+function parseNotePillars(text){
+  const out = {pre:'', 'Físico':'', 'Ofensivo':'', 'Defensivo':'', 'Mental':''};
+  const keyOf = w => { const x = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); return {fisico:'Físico', ofensivo:'Ofensivo', defensivo:'Defensivo', mental:'Mental'}[x] || null; };
+  let cur = 'pre';
+  (text || '').split('\n').forEach(line => {
+    const m = line.trim().match(/^(f[ií]sico|ofensivo|defensivo|mental)\s*(?:[:\-–]\s*(.*))?$/i);
+    if(m && keyOf(m[1])){ cur = keyOf(m[1]); if(m[2]) out[cur] += (out[cur] ? '\n' : '') + m[2]; return; }
+    out[cur] += (out[cur] ? '\n' : '') + line;
+  });
+  Object.keys(out).forEach(k => { out[k] = out[k].replace(/^\s+|\s+$/g, ''); });
+  return out;
+}
+// posição do jogador no mini-campo (percentagens; ataque para cima)
+const PRESENT_PITCH_POS = {PL:[50,13], SA:[50,26], EE:[13,24], ED:[87,24], MOC:[50,40], MC:[50,54], MDC:[50,66], DE:[13,76], DD:[87,76], DCE:[34,82], DCD:[66,82], GR:[50,93]};
+function playerPresentationHtml(p){
+  const pos = posInfo(p.position);
+  const club = clubInfo(p.clubId);
+  const age = calcAge(p.birthDate);
+  const st = statusInfo(p.status);
+  const nt = p.nationalTeamId ? clubInfo(p.nationalTeamId) : null;
+  const nationalityLabel = nt ? nt.name : (p.nationality || '—');
+  const genDate = new Date().toLocaleDateString('pt-PT', {day:'numeric', month:'long', year:'numeric'});
+  const gamesSeen = games.filter(g => (g.playerIds||[]).includes(p.id)).length;
+  const photoHtml = p.photo
+    ? `<img src="${p.photo}" alt="">`
+    : `<span>${escapeHtml(initials(p.name))}</span>`;
+  const crestHtml = club && club.logo
+    ? `<img class="fp-crest" src="${club.logo}" alt="">`
+    : `<span class="fp-crest ini">${escapeHtml(club ? initials(club.name) : '–')}</span>`;
+  const nameParts = (p.name || '').trim().split(/\s+/);
+  // análise: cada pilar vem da nota mais relevante (Avaliação Final primeiro, depois as mais recentes)
+  const textNotes = (p.notes||[]).filter(n => n.type !== 'nivel' && n.text && n.text.trim())
+    .slice().sort((a,b) => ((b.type==='final') - (a.type==='final')) || (b.date - a.date));
+  const pillars = {'Físico':'', 'Ofensivo':'', 'Defensivo':'', 'Mental':''};
+  let conclusion = '';
+  const finalNote = textNotes.find(n => n.type === 'final');
+  textNotes.forEach(n => {
+    const parsed = parseNotePillars(n.text);
+    Object.keys(pillars).forEach(k => { if(!pillars[k] && parsed[k]) pillars[k] = parsed[k]; });
+  });
+  if(finalNote){ conclusion = parseNotePillars(finalNote.text).pre; }
+  const anyPillar = Object.values(pillars).some(Boolean);
+  let looseNote = '';
+  if(!anyPillar && textNotes.length && !conclusion) looseNote = textNotes[0].text.trim();
+  const PCOL = {'Físico':'#143d2e', 'Ofensivo':'#b5832a', 'Defensivo':'#2f6f8f', 'Mental':'#5b4d9a'};
+  const analysisHtml = anyPillar
+    ? Object.keys(pillars).filter(k => pillars[k]).map(k => `<div class="fp-nt" style="--c:${PCOL[k]}"><b>${k}</b><p>${escapeHtml(pillars[k])}</p></div>`).join('')
+    : (looseNote ? `<div class="fp-nt" style="--c:#143d2e"><b>Notas</b><p>${escapeHtml(looseNote)}</p></div>` : '');
+  // métricas físicas da posição (só as que têm valor)
+  const MC = {red:'#c1453f', orange:'#d9731c', yellow:'#d9a21b', green:'#3f8a4a', teal:'#0b8f80'};
+  const mVals = p.metrics || {};
+  const metricsHtml = (metricsConfig[p.position] || []).filter(m => metricValid(mVals[m.id])).map(m => {
+    const ev = metricHasScale(m) ? metricEval(m, mVals[m.id]) : null;
+    const col = ev ? (MC[ev.color] || '#7c9488') : '#7c9488';
+    let on = 0;
+    if(ev){
+      if(metricHasBands(m)) on = Math.max(1, Math.round((ev.idx + 1) / m.bands.length * 5));
+      else on = ev.label === 'Bom' ? 5 : (ev.label === 'Fraco' ? 1 : 3);
+    }
+    return `<div class="fp-mc" style="--c:${col}"><small>${escapeHtml(m.name)}</small><b>${escapeHtml(fmtMetricNum(mVals[m.id]))}${m.unit ? ` <i>${escapeHtml(m.unit)}</i>` : ''}</b>${ev ? `<div class="fp-dots">${[1,2,3,4,5].map(i=>`<s class="${i<=on?'on':''}"></s>`).join('')}</div><em>${escapeHtml(ev.label)}</em>` : ''}</div>`;
+  }).join('');
+  const pp = PRESENT_PITCH_POS[p.position] || PRESENT_PITCH_POS.MC;
+  const stars = [1,2,3,4,5].map(n => `<span style="color:${n<=(p.rating||0)?'#c99a44':'#cfd9d2'}">★</span>`).join('');
+  const fact = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`;
+
+  return `<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<title>Ficha — ${escapeHtml(p.name)}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @page{size:A4;margin:0;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#d9ded9;}
+  body{font-family:'Inter',Arial,sans-serif;color:#10241a;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+  .fp{width:794px;min-height:1123px;margin:20px auto;display:grid;grid-template-columns:272px 1fr;background:#f3f5f2;box-shadow:0 10px 40px rgba(0,0,0,.2);}
+  .fp-side{background:linear-gradient(180deg,#143d2e,#0b241a);color:#fff;padding:36px 26px;}
+  .fp-brand{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#7fb79d;font-weight:600;}
+  .fp-ph{width:220px;height:220px;border-radius:50%;overflow:hidden;margin:22px auto 20px;border:5px solid #e6c15a;box-shadow:0 12px 30px rgba(0,0,0,.4);background:#1f5a43;display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:72px;color:#9ed2b8;}
+  .fp-ph img{width:100%;height:100%;object-fit:cover;display:block;}
+  .fp-nm{text-align:center;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:40px;line-height:1;text-transform:uppercase;letter-spacing:.02em;overflow-wrap:anywhere;}
+  .fp-ps{text-align:center;font-size:12px;color:#9ed2b8;margin-top:6px;letter-spacing:.06em;text-transform:uppercase;}
+  .fp-pitch{margin:30px auto 10px;width:170px;height:245px;position:relative;}
+  .fp-pitch svg{position:absolute;inset:0;width:100%;height:100%;}
+  .fp-dot{position:absolute;transform:translate(-50%,-50%);min-width:32px;height:32px;padding:0 6px;border-radius:50%;background:#e6c15a;color:#10241a;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px rgba(230,193,90,.28);}
+  .fp-facts{margin-top:22px;border-top:1px solid rgba(255,255,255,.15);}
+  .fp-facts div{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:12.5px;}
+  .fp-facts span{color:#8fc4aa;}.fp-facts b{font-weight:600;text-align:right;}
+  .fp-main{padding:36px 44px 56px 40px;display:flex;flex-direction:column;min-width:0;}
+  .fp-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;}
+  .fp-hd small{font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:#6c8c7c;font-weight:600;}
+  .fp-hd h1{font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:50px;text-transform:uppercase;line-height:1;margin-top:6px;overflow-wrap:anywhere;}
+  .fp-club{display:flex;gap:10px;align-items:center;margin-top:10px;font-size:14px;font-weight:600;}
+  .fp-crest{width:26px;height:26px;object-fit:contain;flex-shrink:0;}
+  .fp-crest.ini{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#143d2e;color:#fff;font-size:10px;font-weight:700;}
+  .fp-club em{font-style:normal;color:#7c9488;font-weight:500;}
+  .fp-rate{text-align:right;padding-top:6px;white-space:nowrap;font-size:20px;letter-spacing:2px;}
+  .fp-rate div{font-size:11px;color:#7c9488;margin-top:2px;letter-spacing:0;}
+  .fp-stat{display:flex;gap:10px;margin-top:22px;}
+  .fp-sc{flex:1;min-width:0;border-radius:14px;padding:18px 12px;background:#fff;border:1px solid #dde5df;}
+  .fp-sc small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#7c9488;font-weight:600;}
+  .fp-sc b{font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-size:19px;font-weight:700;display:block;margin-top:6px;}
+  .fp-sc.g{background:#143d2e;color:#fff;border:none;}.fp-sc.g small{color:#8fc4aa;}
+  .fp-sc.y{background:#e6c15a;border:none;}.fp-sc.y small{color:#5b4a12;}
+  .fp-main h3{font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:19px;letter-spacing:.14em;text-transform:uppercase;margin:34px 0 14px;display:flex;align-items:center;gap:10px;}
+  .fp-main h3:before{content:'';width:22px;height:4px;background:#e6c15a;border-radius:3px;}
+  .fp-mt{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+  .fp-mc{background:#fff;border:1px solid #dde5df;border-radius:14px;padding:17px 16px;break-inside:avoid;}
+  .fp-mc small{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#7c9488;font-weight:600;}
+  .fp-mc b{display:block;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:32px;margin:3px 0 7px;}
+  .fp-mc b i{font-style:normal;font-size:12px;font-family:'Inter',Arial,sans-serif;color:#7c9488;font-weight:500;}
+  .fp-dots{display:flex;gap:3px;}.fp-dots s{flex:1;height:6px;border-radius:3px;background:#e3eae5;text-decoration:none;}.fp-dots s.on{background:var(--c);}
+  .fp-mc em{display:block;margin-top:7px;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c);}
+  .fp-nts{display:grid;gap:14px;}
+  .fp-nt{display:grid;grid-template-columns:112px 1fr;background:#fff;border:1px solid #dde5df;border-radius:14px;overflow:hidden;break-inside:avoid;}
+  .fp-nt b{display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:17px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:8px;overflow:hidden;}
+  .fp-nt p{padding:16px 18px;font-size:13px;line-height:1.55;color:#2f453a;white-space:pre-wrap;overflow-wrap:anywhere;}
+  .fp-fin{margin-top:22px;border-radius:14px;background:#143d2e;color:#fff;padding:20px 22px;font-size:13px;line-height:1.5;display:flex;gap:16px;align-items:center;break-inside:avoid;}
+  .fp-fin b{font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:#e6c15a;white-space:nowrap;}
+  .fp-fin div{white-space:pre-wrap;overflow-wrap:anywhere;}
+  .fp-foot{margin-top:auto;padding-top:26px;display:flex;justify-content:space-between;font-size:10.5px;color:#7c9488;letter-spacing:.05em;}
+  @media print{
+    html,body{background:#fff;}
+    .fp{margin:0;box-shadow:none;}
+  }
+</style>
+</head>
+<body>
+  <div class="fp">
+    <aside class="fp-side">
+      <div class="fp-brand">Scouting Base</div>
+      <div class="fp-ph">${photoHtml}</div>
+      <div class="fp-nm">${escapeHtml(p.name)}</div>
+      <div class="fp-ps">${escapeHtml(pos.label)}</div>
+      <div class="fp-pitch">
+        <svg viewBox="0 0 150 216" preserveAspectRatio="none" fill="none" stroke="#6fb394" stroke-width="1.4"><rect x="2" y="2" width="146" height="212" rx="3" fill="rgba(255,255,255,.05)"/><line x1="2" y1="108" x2="148" y2="108"/><circle cx="75" cy="108" r="20"/><rect x="38" y="2" width="74" height="34"/><rect x="38" y="180" width="74" height="34"/><rect x="58" y="2" width="34" height="12"/><rect x="58" y="202" width="34" height="12"/></svg>
+        <div class="fp-dot" style="left:${pp[0]}%;top:${pp[1]}%;">${escapeHtml(p.position)}</div>
+      </div>
+      <div class="fp-facts">
+        ${fact('Nascimento', p.birthDate ? fmtDateOnly(p.birthDate) : '—')}
+        ${fact('Nacionalidade', escapeHtml(nationalityLabel))}
+        ${fact('Altura', p.height ? p.height+' cm' : '—')}
+        ${fact('Pé preferido', escapeHtml(p.foot || '—'))}
+        ${fact('Contrato até', p.contractUntil ? fmtDateOnly(p.contractUntil) : '—')}
+      </div>
+    </aside>
+    <main class="fp-main">
+      <div class="fp-hd">
+        <div style="min-width:0;">
+          <small>Ficha de apresentação</small>
+          <h1>${escapeHtml(p.name)}</h1>
+          <div class="fp-club">${crestHtml}<span>${club ? escapeHtml(club.name) : 'Sem clube'}${age !== null ? ` <em>· ${age} anos</em>` : ''}</span></div>
+        </div>
+        <div class="fp-rate">${stars}<div>${gamesSeen} jogo${gamesSeen===1?'':'s'} observado${gamesSeen===1?'':'s'}</div></div>
+      </div>
+      <div class="fp-stat">
+        <div class="fp-sc y"><small>Estado</small><b>${p.status ? escapeHtml(st.label) : '—'}</b></div>
+        <div class="fp-sc g"><small>Projeção atual</small><b>${p.projecao ? escapeHtml(p.projecao) + (p.projecao==='A' ? ' · Equipa A' : '') : '—'}</b></div>
+        <div class="fp-sc"><small>Enquadramento</small><b>${p.enquadramento ? escapeHtml(p.enquadramento) : '—'}</b></div>
+      </div>
+      ${metricsHtml ? `<h3>Métricas físicas</h3><div class="fp-mt">${metricsHtml}</div>` : ''}
+      ${analysisHtml ? `<h3>Análise</h3><div class="fp-nts">${analysisHtml}</div>` : ''}
+      ${conclusion ? `<div class="fp-fin"><b>Conclusão</b><div>${escapeHtml(conclusion)}</div></div>` : ''}
+      <div class="fp-foot"><span>Documento confidencial · uso interno</span><span>Gerado em ${escapeHtml(genDate)}</span></div>
+    </main>
+  </div>
+  <script>window.onload = function(){ setTimeout(function(){ window.print(); }, 600); };<\/script>
+</body>
+</html>`;
+}
+
+function exportPlayerPresentation(id){
+  const p = players.find(x=>x.id===id);
+  if(!p) return;
+  const win = window.open('', '_blank');
+  if(!win){ showToast('O browser bloqueou a nova janela. Permite pop-ups para exportar a ficha.'); return; }
+  win.document.open();
+  win.document.write(playerPresentationHtml(p));
   win.document.close();
 }
 
