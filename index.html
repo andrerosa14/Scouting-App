@@ -5516,13 +5516,13 @@ function exportPlayerReport(id){
 
 
 /* ---------------- ficha de apresentação do jogador (para partilhar com outras pessoas) ---------------- */
-// separa o texto de uma nota pelos títulos Físico / Ofensivo / Defensivo / Mental; `pre` = texto antes do 1º título
+// separa o texto de uma nota pelos títulos Físico / Ofensivo / Defensivo / Mental / Enquadramento; `pre` = texto antes do 1º título
 function parseNotePillars(text){
-  const out = {pre:'', 'Físico':'', 'Ofensivo':'', 'Defensivo':'', 'Mental':''};
-  const keyOf = w => { const x = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); return {fisico:'Físico', ofensivo:'Ofensivo', defensivo:'Defensivo', mental:'Mental'}[x] || null; };
+  const out = {pre:'', 'Físico':'', 'Ofensivo':'', 'Defensivo':'', 'Mental':'', 'Enquadramento':''};
+  const keyOf = w => { const x = w.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); return {fisico:'Físico', ofensivo:'Ofensivo', defensivo:'Defensivo', mental:'Mental', enquadramento:'Enquadramento'}[x] || null; };
   let cur = 'pre';
   (text || '').split('\n').forEach(line => {
-    const m = line.trim().match(/^(f[ií]sico|ofensivo|defensivo|mental)\s*(?:[:\-–]\s*(.*))?$/i);
+    const m = line.trim().match(/^(f[ií]sico|ofensivo|defensivo|mental|enquadramento)\s*(?:[:\-–]\s*(.*))?$/i);
     if(m && keyOf(m[1])){ cur = keyOf(m[1]); if(m[2]) out[cur] += (out[cur] ? '\n' : '') + m[2]; return; }
     out[cur] += (out[cur] ? '\n' : '') + line;
   });
@@ -5539,7 +5539,6 @@ function playerPresentationHtml(p){
   const nt = p.nationalTeamId ? clubInfo(p.nationalTeamId) : null;
   const nationalityLabel = nt ? nt.name : (p.nationality || '—');
   const genDate = new Date().toLocaleDateString('pt-PT', {day:'numeric', month:'long', year:'numeric'});
-  const gamesSeen = games.filter(g => (g.playerIds||[]).includes(p.id)).length;
   const photoHtml = p.photo
     ? `<img src="${p.photo}" alt="">`
     : `<span>${escapeHtml(initials(p.name))}</span>`;
@@ -5550,7 +5549,7 @@ function playerPresentationHtml(p){
   // análise: cada pilar vem da nota mais relevante (Avaliação Final primeiro, depois as mais recentes)
   const textNotes = (p.notes||[]).filter(n => n.type !== 'nivel' && n.text && n.text.trim())
     .slice().sort((a,b) => ((b.type==='final') - (a.type==='final')) || (b.date - a.date));
-  const pillars = {'Físico':'', 'Ofensivo':'', 'Defensivo':'', 'Mental':''};
+  const pillars = {'Físico':'', 'Ofensivo':'', 'Defensivo':'', 'Mental':'', 'Enquadramento':''};
   let conclusion = '';
   const finalNote = textNotes.find(n => n.type === 'final');
   textNotes.forEach(n => {
@@ -5561,9 +5560,9 @@ function playerPresentationHtml(p){
   const anyPillar = Object.values(pillars).some(Boolean);
   let looseNote = '';
   if(!anyPillar && textNotes.length && !conclusion) looseNote = textNotes[0].text.trim();
-  const PCOL = {'Físico':'#143d2e', 'Ofensivo':'#b5832a', 'Defensivo':'#2f6f8f', 'Mental':'#5b4d9a'};
+  const PCOL = {'Físico':'#143d2e', 'Ofensivo':'#b5832a', 'Defensivo':'#3f8a6b', 'Mental':'#7a6a2c', 'Enquadramento':'#5f7f3a'};
   const analysisHtml = anyPillar
-    ? Object.keys(pillars).filter(k => pillars[k]).map(k => `<div class="fp-nt" style="--c:${PCOL[k]}"><b>${k}</b><p>${escapeHtml(pillars[k])}</p></div>`).join('')
+    ? Object.keys(pillars).filter(k => pillars[k]).map(k => `<div class="fp-nt" style="--c:${PCOL[k]}"><b${k==='Enquadramento' ? ' class="long"' : ''}>${k}</b><p>${escapeHtml(pillars[k])}</p></div>`).join('')
     : (looseNote ? `<div class="fp-nt" style="--c:#143d2e"><b>Notas</b><p>${escapeHtml(looseNote)}</p></div>` : '');
   // métricas físicas da posição (só as que têm valor)
   const MC = {red:'#c1453f', orange:'#d9731c', yellow:'#d9a21b', green:'#3f8a4a', teal:'#0b8f80'};
@@ -5581,6 +5580,13 @@ function playerPresentationHtml(p){
   const pp = PRESENT_PITCH_POS[p.position] || PRESENT_PITCH_POS.MC;
   const stars = [1,2,3,4,5].map(n => `<span style="color:${n<=(p.rating||0)?'#c99a44':'#cfd9d2'}">★</span>`).join('');
   const fact = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`;
+  // categoria do enquadramento (cores iguais às categorias da Shadow Team; os restantes valores ficam em verde-escuro)
+  const enqCat = p.enquadramento ? (SHADOW_CATS.find(c => c.label === p.enquadramento) || null) : null;
+  const enqColor = enqCat ? enqCat.color : '#143d2e';
+  const enqText = (enqCat && (enqCat.v === 'pot_titular' || enqCat.v === 'suplente')) ? '#10241a' : '#fff';
+  const enqCardHtml = !p.enquadramento
+    ? `<div class="fp-sc"><small>Enquadramento</small><b>—</b></div>`
+    : `<div class="fp-sc fp-enq" style="--ec:${enqColor}"><small>Enquadramento</small><div class="fp-enq-row"><span class="fp-enq-chip" style="background:${enqColor};color:${enqText};">${escapeHtml(enqCat ? enqCat.letter : p.enquadramento)}</span>${enqCat ? `<b>${escapeHtml(p.enquadramento)}</b>` : ''}</div></div>`;
 
   return `<!DOCTYPE html>
 <html lang="pt-PT">
@@ -5616,11 +5622,15 @@ function playerPresentationHtml(p){
   .fp-crest.ini{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#143d2e;color:#fff;font-size:10px;font-weight:700;}
   .fp-club em{font-style:normal;color:#7c9488;font-weight:500;}
   .fp-rate{text-align:right;padding-top:6px;white-space:nowrap;font-size:20px;letter-spacing:2px;}
-  .fp-rate div{font-size:11px;color:#7c9488;margin-top:2px;letter-spacing:0;}
   .fp-stat{display:flex;gap:10px;margin-top:22px;}
   .fp-sc{flex:1;min-width:0;border-radius:14px;padding:18px 12px;background:#fff;border:1px solid #dde5df;}
   .fp-sc small{display:block;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#7c9488;font-weight:600;}
   .fp-sc b{font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-size:19px;font-weight:700;display:block;margin-top:6px;}
+  .fp-enq{border-left:5px solid var(--ec);}
+  .fp-enq-row{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  .fp-enq-chip{flex-shrink:0;min-width:30px;height:30px;padding:0 8px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:16px;letter-spacing:.02em;}
+  .fp-enq-row b{margin-top:0;font-size:16px;line-height:1.1;}
+  .fp-sc.fp-enq{flex:1.25;}
   .fp-sc.g{background:#143d2e;color:#fff;border:none;}.fp-sc.g small{color:#8fc4aa;}
   .fp-sc.y{background:#e6c15a;border:none;}.fp-sc.y small{color:#5b4a12;}
   .fp-main h3{font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:19px;letter-spacing:.14em;text-transform:uppercase;margin:34px 0 14px;display:flex;align-items:center;gap:10px;}
@@ -5633,8 +5643,9 @@ function playerPresentationHtml(p){
   .fp-dots{display:flex;gap:3px;}.fp-dots s{flex:1;height:6px;border-radius:3px;background:#e3eae5;text-decoration:none;}.fp-dots s.on{background:var(--c);}
   .fp-mc em{display:block;margin-top:7px;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c);}
   .fp-nts{display:grid;gap:14px;}
-  .fp-nt{display:grid;grid-template-columns:112px 1fr;background:#fff;border:1px solid #dde5df;border-radius:14px;overflow:hidden;break-inside:avoid;}
+  .fp-nt{display:grid;grid-template-columns:124px 1fr;background:#fff;border:1px solid #dde5df;border-radius:14px;overflow:hidden;break-inside:avoid;}
   .fp-nt b{display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:17px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:var(--c);padding:8px;overflow:hidden;}
+  .fp-nt b.long{font-size:12px;letter-spacing:.02em;padding:8px 4px;}
   .fp-nt p{padding:16px 18px;font-size:13px;line-height:1.55;color:#2f453a;white-space:pre-wrap;overflow-wrap:anywhere;}
   .fp-fin{margin-top:22px;border-radius:14px;background:#143d2e;color:#fff;padding:20px 22px;font-size:13px;line-height:1.5;display:flex;gap:16px;align-items:center;break-inside:avoid;}
   .fp-fin b{font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-size:16px;letter-spacing:.16em;text-transform:uppercase;color:#e6c15a;white-space:nowrap;}
@@ -5672,12 +5683,12 @@ function playerPresentationHtml(p){
           <h1>${escapeHtml(p.name)}</h1>
           <div class="fp-club">${crestHtml}<span>${club ? escapeHtml(club.name) : 'Sem clube'}${age !== null ? ` <em>· ${age} anos</em>` : ''}</span></div>
         </div>
-        <div class="fp-rate">${stars}<div>${gamesSeen} jogo${gamesSeen===1?'':'s'} observado${gamesSeen===1?'':'s'}</div></div>
+        <div class="fp-rate">${stars}</div>
       </div>
       <div class="fp-stat">
         <div class="fp-sc y"><small>Estado</small><b>${p.status ? escapeHtml(st.label) : '—'}</b></div>
         <div class="fp-sc g"><small>Projeção atual</small><b>${p.projecao ? escapeHtml(p.projecao) + (p.projecao==='A' ? ' · Equipa A' : '') : '—'}</b></div>
-        <div class="fp-sc"><small>Enquadramento</small><b>${p.enquadramento ? escapeHtml(p.enquadramento) : '—'}</b></div>
+        ${enqCardHtml}
       </div>
       ${metricsHtml ? `<h3>Métricas físicas</h3><div class="fp-mt">${metricsHtml}</div>` : ''}
       ${analysisHtml ? `<h3>Análise</h3><div class="fp-nts">${analysisHtml}</div>` : ''}
@@ -5746,11 +5757,12 @@ async function updateRating(id, v){
   const p = players.find(x=>x.id===id); p.rating = (p.rating===v ? 0 : v); await saveData(); render();
 }
 // texto inicial de cada nova nota na ficha do jogador
-const NOTE_TEMPLATE = 'Físico\n\n\nOfensivo\n\n\nDefensivo\n\n\nMental\n';
+const NOTE_TEMPLATE = 'Físico\n\n\nOfensivo\n\n\nDefensivo\n\n\nMental\n\n\nEnquadramento\n';
+const NOTE_TEMPLATE_OLD = 'Físico\n\n\nOfensivo\n\n\nDefensivo\n\n\nMental\n';
 // nova nota: grava sozinha enquanto escreves (a primeira vez cria a nota, as seguintes atualizam essa mesma nota)
 let newNoteAuto = {}; // id do jogador -> id da nota criada automaticamente
 function setNewNoteStatus(msg){ const el = document.getElementById('noteNewStatus'); if(el) el.textContent = msg; }
-function noteIsOnlyTemplate(text){ return !text || text.replace(/\s+/g,'') === NOTE_TEMPLATE.replace(/\s+/g,''); }
+function noteIsOnlyTemplate(text){ if(!text) return true; const t = text.replace(/\s+/g,''); return t === NOTE_TEMPLATE.replace(/\s+/g,'') || t === NOTE_TEMPLATE_OLD.replace(/\s+/g,''); }
 async function commitNewNote(id){
   const ta = document.getElementById('noteText');
   const p = players.find(x=>x.id===id);
