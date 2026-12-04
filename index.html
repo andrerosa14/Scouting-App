@@ -623,11 +623,11 @@
   .sl-view-toggle button{background:transparent;border:none;color:var(--muted);padding:7px 16px;font-family:inherit;font-size:13.5px;cursor:pointer;}
   .sl-view-toggle button.active{background:var(--pitch-panel-raise);color:var(--chalk);font-weight:700;}
   .sp-legend-note{opacity:.8;}
-  .sb-board{--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;position:relative;max-width:980px;min-width:780px;margin:0 auto;min-height:1180px;padding:46px 42px;border-radius:14px;overflow:hidden;background:radial-gradient(900px 700px at 40% 25%,#35584a,#223d33);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.35);font-family:'Inter',system-ui,sans-serif;color:#fff;}
+  .sb-board{--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;position:relative;max-width:980px;min-width:780px;margin:0 auto;min-height:1410px;padding:46px 42px;border-radius:14px;overflow:hidden;background:radial-gradient(900px 700px at 40% 25%,#35584a,#223d33);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.35);font-family:'Inter',system-ui,sans-serif;color:#fff;}
   .sb-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:rgba(240,246,236,.6);}
   .sb-lines circle[r="3"]{fill:rgba(240,246,236,.7);}
-  .sb-rows{position:relative;display:flex;flex-direction:column;min-height:1090px;}
-  .sb-row{flex:1;display:flex;justify-content:space-around;align-items:center;gap:6px;}
+  .sb-rows{position:relative;display:flex;flex-direction:column;min-height:1320px;}
+  .sb-row{flex:0 0 auto;min-height:220px;display:flex;justify-content:space-around;align-items:flex-start;gap:6px;padding-top:28px;}
   .sp-grp{display:flex;flex-direction:column;align-items:center;min-width:0;}
   .sp-tag{font-family:'Inter',system-ui,sans-serif;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:rgba(10,30,15,.78);padding:3px 11px;border-radius:5px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.3);}
   .sp-tag small{font-weight:500;opacity:.6;margin-left:6px;}
@@ -881,7 +881,11 @@
   .ph-logos{flex:none;display:flex;align-items:center;gap:18px;align-self:center;padding-bottom:26px;}
   .ph-logos img{height:64px;max-width:90px;object-fit:contain;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.4);}
   .ph-logos img.ph-flag{height:44px;border-radius:4px;}
-  .ph-strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(0,0,0,.5);border-top:1px solid rgba(255,255,255,.1);}
+  .ph-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:rgba(0,0,0,.5);border-top:1px solid rgba(255,255,255,.1);}
+  .mv-label{font-family:var(--font-display);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;}
+  .mv-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
+  .mv-input{width:200px;max-width:100%;background:var(--pitch-panel);border:1px solid var(--line);border-radius:var(--radius);padding:9px 12px;color:var(--chalk);font-size:15px;font-weight:600;}
+  .mv-date{font-size:12.5px;color:var(--muted);}
   .ph-cell{padding:16px 22px 14px;border-left:1px solid rgba(255,255,255,.08);min-width:0;}
   .ph-cell:first-child{border-left:none;}
   .ph-l{font-family:var(--font-display);font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:rgba(244,246,242,.55);}
@@ -4705,6 +4709,45 @@ function onReportInput(id, value){
   debounceAutosave('report_'+id, () => commitReport(id));
 }
 
+
+/* ---------------- valor de mercado e informações do jogador ---------------- */
+function todayIso(){ const d = new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function marketDateHtml(p){
+  return p.marketValue && p.marketValueDate ? 'Valor registado a '+escapeHtml(fmtDateOnly(p.marketValueDate) || p.marketValueDate) : (p.marketValue ? '' : 'Sem valor registado');
+}
+function marketCellInnerHtml(p){
+  const v = p.marketValue ? escapeHtml(p.marketValue) : '—';
+  const d = p.marketValue && p.marketValueDate ? (fmtDateOnly(p.marketValueDate) || p.marketValueDate) : '';
+  return `<div class="ph-l">Valor de mercado</div><div class="ph-v ph-v-sm">${v}</div><div class="ph-s">${p.marketValue ? (d ? 'Registado a '+escapeHtml(d) : '&nbsp;') : 'Por definir'}</div>`;
+}
+// grava o valor; a data de registo é o dia em que o valor foi inserido/alterado
+async function commitMarketValue(id, raw){
+  const p = players.find(x=>x.id===id);
+  if(!p) return;
+  const v = (raw || '').trim();
+  if(v === (p.marketValue || '')) return;
+  p.marketValue = v;
+  p.marketValueDate = v ? todayIso() : '';
+  await saveData();
+  const cell = document.getElementById('phMarket'); if(cell) cell.innerHTML = marketCellInnerHtml(p);
+  const dt = document.getElementById('mvDate'); if(dt) dt.innerHTML = marketDateHtml(p);
+  showToast(v ? 'Valor de mercado guardado.' : 'Valor de mercado removido.');
+}
+function onInfoInput(id, value){
+  const p = players.find(x=>x.id===id);
+  if(!p) return;
+  p.info = value;
+  const st = document.getElementById('infoStatus'); if(st) st.textContent = 'A escrever…';
+  debounceAutosave('info_'+id, () => flushInfo(id));
+}
+async function flushInfo(id){
+  const p = players.find(x=>x.id===id);
+  if(!p) return;
+  if(_autosaveTimers['info_'+id]){ clearTimeout(_autosaveTimers['info_'+id]); delete _autosaveTimers['info_'+id]; delete _autosavePending['info_'+id]; }
+  await saveData();
+  const st = document.getElementById('infoStatus'); if(st) st.textContent = 'Guardado ✓';
+}
+
 /* ---------------- métricas físicas por posição ---------------- */
 // Cada métrica pode ter uma escala:
 //  - 3 níveis (bad / good): se good > bad, mais é melhor; se good < bad, menos é melhor. Mostra Fraco / Médio / Bom.
@@ -5058,6 +5101,18 @@ function renderReportTabHtml(p){
           </div>
         </div>
         <div class="section">
+          <div class="mv-label">Valor de mercado</div>
+          <div class="mv-row">
+            <input id="mvInput" class="mv-input" type="text" maxlength="40" placeholder="ex: 1,5 M€" value="${escapeHtml(p.marketValue || '')}" onkeydown="if(event.key==='Enter') this.blur();" onchange="commitMarketValue('${p.id}', this.value)">
+            <span class="mv-date" id="mvDate">${marketDateHtml(p)}</span>
+          </div>
+        </div>
+        <div class="section">
+          <div class="mv-label">Informações sobre o jogador</div>
+          <textarea id="infoText" class="report-textarea" style="min-height:110px;" rows="5" placeholder="Informações gerais sobre o jogador (contexto, agente, situação contratual, características…)" oninput="onInfoInput('${p.id}', this.value)" onblur="flushInfo('${p.id}')">${escapeHtml(p.info || '')}</textarea>
+          <div class="report-status" id="infoStatus"></div>
+        </div>
+        <div class="section">
           <h3>Relatório de avaliação final</h3>
           <textarea id="reportText" class="report-textarea" placeholder="Escreve aqui o relatório de avaliação final do jogador..." oninput="onReportInput('${p.id}', this.value)" onblur="commitReport('${p.id}')">${escapeHtml(reportTextFor(p))}</textarea>
           <div class="report-dates" id="reportDates">${reportDatesHtml(p)}</div>
@@ -5240,6 +5295,7 @@ function renderDossier(){
           <div class="ph-cell"><div class="ph-l">Urgência</div>
             <div class="lvl-row">${URGENCY_LEVELS.map(l=>`<button class="lvl-chip ${l.cls} ${curLvl===l.v?'active':''}" ${urgencyClosed(p)?'disabled':''} onclick="updateUrgencyLevel('${p.id}','${l.v}',null)">${l.v}</button>`).join('')}</div>
             <div class="ph-s">${urgencyClosed(p) ? 'Avaliação fechada (Aprovado)' : (curLvl ? (curLvl==='A' ? 'Nível A: na lista da página inicial' : 'Nível atual: '+curLvl) : 'Sem nível atribuído')}</div></div>
+          <div class="ph-cell" id="phMarket">${marketCellInnerHtml(p)}</div>
           <div class="ph-cell"><div class="ph-l">Contrato</div><div class="ph-v ph-v-sm">${p.contractUntil ? fmtDateOnly(p.contractUntil) : '—'}</div><div class="ph-s">${cStatus ? `<span class="status-pill ${cStatus.cls}">${cStatus.label}</span>` : '&nbsp;'}</div></div>
         </div>
       </section>`;
@@ -5617,11 +5673,15 @@ function playerPresentationHtml(p){
   .fp-pitch{width:116px;height:166px;flex-shrink:0;position:relative;}
   .fp-pitch svg{position:absolute;inset:0;width:100%;height:100%;}
   .fp-dot{position:absolute;transform:translate(-50%,-50%);min-width:28px;height:28px;padding:0 5px;border-radius:50%;background:#e6c15a;color:#10241a;font-family:'Barlow Condensed',Arial Narrow,sans-serif;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 5px rgba(230,193,90,.28);}
-  .fp-facts{display:grid;grid-template-columns:1.1fr 1.1fr .8fr 1fr 1.1fr;margin-top:26px;border-top:1px solid rgba(255,255,255,.15);}
+  .fp-facts{display:grid;grid-template-columns:1fr 1fr .62fr 1fr .95fr 1.2fr;margin-top:26px;border-top:1px solid rgba(255,255,255,.15);}
   .fp-facts div{padding:15px 12px 17px 0;}
   .fp-facts div + div{padding-left:14px;border-left:1px solid rgba(255,255,255,.1);}
-  .fp-facts span{display:block;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8fc4aa;font-weight:600;margin-bottom:5px;}
+  .fp-facts span{display:block;font-size:9.5px;letter-spacing:.1em;white-space:nowrap;text-transform:uppercase;color:#8fc4aa;font-weight:600;margin-bottom:5px;}
   .fp-facts b{display:block;font-size:13.5px;font-weight:600;overflow-wrap:anywhere;}
+  .fp-facts small{display:block;font-size:10px;color:#8fc4aa;margin-top:2px;}
+  .fp-facts .mv span{letter-spacing:.05em;white-space:nowrap;}
+  .fp-facts .mv b{color:#e6c15a;font-size:15px;}
+  .fp-info{background:#fff;border:1px solid #dde5df;border-radius:14px;padding:18px 20px;font-size:13px;line-height:1.6;color:#2f453a;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid;}
   .fp-main{padding:30px 40px 40px;display:flex;flex-direction:column;flex:1;min-width:0;}
   .fp-stat{display:flex;gap:12px;}
   .fp-sc{flex:1;min-width:0;border-radius:14px;padding:18px 12px;background:#fff;border:1px solid #dde5df;}
@@ -5681,6 +5741,7 @@ function playerPresentationHtml(p){
         ${fact('Altura', p.height ? p.height+' cm' : '—')}
         ${fact('Pé preferido', escapeHtml(p.foot || '—'))}
         ${fact('Contrato até', p.contractUntil ? fmtDateOnly(p.contractUntil) : '—')}
+        <div class="mv"><span>Valor de mercado</span><b>${p.marketValue ? escapeHtml(p.marketValue) : '—'}</b>${p.marketValue && p.marketValueDate ? `<small>a ${escapeHtml(fmtDateOnly(p.marketValueDate) || p.marketValueDate)}</small>` : ''}</div>
       </div>
     </header>
     <main class="fp-main">
@@ -5689,6 +5750,7 @@ function playerPresentationHtml(p){
         <div class="fp-sc g"><small>Projeção atual</small><b>${p.projecao ? escapeHtml(p.projecao) + (p.projecao==='A' ? ' · Equipa A' : '') : '—'}</b></div>
         ${enqCardHtml}
       </div>
+      ${p.info && p.info.trim() ? `<h3>Informações</h3><div class="fp-info">${escapeHtml(p.info.trim())}</div>` : ''}
       ${metricsHtml ? `<h3>Métricas físicas</h3><div class="fp-mt">${metricsHtml}</div>` : ''}
       ${analysisHtml ? `<h3>Análise</h3><div class="fp-nts">${analysisHtml}</div>` : ''}
       ${conclusion ? `<div class="fp-fin"><b>Conclusão</b><div>${escapeHtml(conclusion)}</div></div>` : ''}
