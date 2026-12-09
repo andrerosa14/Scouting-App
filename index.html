@@ -623,7 +623,7 @@
   .sl-view-toggle button{background:transparent;border:none;color:var(--muted);padding:7px 16px;font-family:inherit;font-size:13.5px;cursor:pointer;}
   .sl-view-toggle button.active{background:var(--pitch-panel-raise);color:var(--chalk);font-weight:700;}
   .sp-legend-note{opacity:.8;}
-  .sb-board{--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;position:relative;max-width:980px;min-width:780px;margin:0 auto;min-height:1290px;padding:46px 42px;border-radius:14px;overflow:hidden;background:radial-gradient(900px 700px at 40% 25%,#35584a,#223d33);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.35);font-family:'Inter',system-ui,sans-serif;color:#fff;}
+  .sb-board{--mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;position:relative;width:fit-content;max-width:none;min-width:900px;margin:0 auto;min-height:1290px;padding:46px 42px;border-radius:14px;overflow:hidden;background:radial-gradient(900px 700px at 40% 25%,#35584a,#223d33);box-shadow:inset 0 0 40px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.35);font-family:'Inter',system-ui,sans-serif;color:#fff;}
   .sb-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;stroke:rgba(240,246,236,.6);}
   .sb-lines circle[r="3"]{fill:rgba(240,246,236,.7);}
   .sb-rows{position:relative;display:flex;flex-direction:column;min-height:1200px;}
@@ -631,31 +631,35 @@
   .sp-tag{font-family:'Inter',system-ui,sans-serif;font-size:10.5px;font-weight:800;letter-spacing:.08em;color:#fff;background:rgba(10,30,15,.78);padding:3px 11px;border-radius:5px;margin-bottom:8px;box-shadow:0 1px 3px rgba(0,0,0,.3);}
   .sp-tag small{font-weight:500;opacity:.6;margin-left:6px;}
   .sp-grp.empty .sp-tag{opacity:.5;}
-  /* Shadow Team: cada posição é uma "tabela de Excel" (cabeçalho, nº de linha, células com linhas de grelha) */
-  .sp-grp{display:flex;flex-direction:column;align-items:center;min-width:0;flex:1 1 0;max-width:250px;padding:4px 6px;border-radius:10px;}
-  .sb-tbl{width:100%;background:#fff;border:1px solid #8f998f;border-radius:3px;overflow:visible;box-shadow:0 2px 8px rgba(0,0,0,.4);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:#10241a;}
-  .sb-th,.sb-p{display:grid;grid-template-columns:18px 20px minmax(0,1fr) 32px 26px;align-items:stretch;}
-  .sb-th{background:#e4e7e1;border-bottom:1px solid #8f998f;font-size:8.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4a5a50;}
-  .sb-th span{padding:3px 2px;text-align:center;border-right:1px solid #c3c9c1;white-space:nowrap;overflow:hidden;}
-  .sb-th span:last-child{border-right:none;}
-  .sb-p{--c:#b9bdb5;position:relative;height:25px;background:#fff;border-bottom:1px solid #d3d8d0;color:#10241a;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;}
-  .sb-tbl .sb-p:last-child{border-bottom:none;}
+  /* Shadow Team: cada posição é uma "tabela de Excel" (colunas ajustadas ao conteúdo, nº de linha, grelha) */
+  .sp-grp{display:flex;flex-direction:column;align-items:center;min-width:0;flex:0 0 auto;padding:4px 3px;border-radius:10px;}
+  .sb-tbl{display:table;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid #8f998f;box-shadow:0 2px 8px rgba(0,0,0,.4);font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;color:#10241a;white-space:nowrap;}
+  .sb-th,.sb-p{display:table-row;}
+  .sb-th > span{display:table-cell;background:#e4e7e1;border-bottom:1px solid #8f998f;border-right:1px solid #c3c9c1;padding:3px 5px;font-size:8.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#4a5a50;text-align:center;}
+  .sb-th > span:last-child{border-right:none;}
+  .sb-p{--c:#b9bdb5;background:#fff;color:#10241a;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;}
+  .sb-p > *{display:table-cell;vertical-align:middle;height:25px;border-bottom:1px solid #d3d8d0;border-right:1px solid #d3d8d0;}
+  .sb-tbl .sb-p:last-child > *{border-bottom:none;}
+  .sb-p > *:last-child{border-right:none;}
   .sb-p:hover{background:#f4f8f1;}
-  .sb-p > *{border-right:1px solid #d3d8d0;min-width:0;}
-  .sb-no{position:relative;display:flex;align-items:center;justify-content:center;background:#eef0eb;font-size:9.5px;font-weight:700;color:#6b7780;}
-  .sb-lg{display:flex;align-items:center;justify-content:center;}
-  .sb-logo{width:17px;height:17px;border-radius:50%;object-fit:contain;background:#fff;flex-shrink:0;}
-  .sb-logo.ini{display:flex;align-items:center;justify-content:center;font-size:6.5px;font-weight:800;color:#6b7780;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
-  .sb-n{display:block;width:100%;height:100%;background:none;border:none;border-right:1px solid #d3d8d0;padding:0 6px;text-align:left;cursor:pointer;color:#10241a;font-family:inherit;font-weight:600;font-size:11px;line-height:24px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .sb-no{position:relative;width:18px;min-width:18px;text-align:center;background:#eef0eb;font-size:9.5px;font-weight:700;color:#6b7780;}
+  .sb-nm{padding:0;}
+  .sb-n{display:block;width:100%;background:none;border:none;padding:0 6px;text-align:left;cursor:pointer;color:#10241a;font-family:inherit;font-weight:600;font-size:11px;line-height:24px;white-space:nowrap;}
   .sb-n:hover{text-decoration:underline;}
-  .sb-y{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#4a5a50;}
-  .sb-c{display:flex;align-items:center;justify-content:center;background:var(--c);color:#10241a;border:none;border-right:none !important;border-radius:0;font-family:inherit;font-weight:800;font-size:10px;padding:0;margin:0;line-height:1;}
+  .sb-cl{padding:0 6px;font-size:9.5px;color:#3a4a40;}
+  .sb-logo{width:15px;height:15px;border-radius:50%;object-fit:contain;background:#fff;vertical-align:middle;margin-right:4px;}
+  .sb-logo.ini{display:inline-block;font-size:6.5px;font-weight:800;line-height:15px;text-align:center;color:#6b7780;box-shadow:0 0 0 1px rgba(0,0,0,.12);}
+  .sb-y{padding:0 5px;text-align:center;font-size:10px;font-weight:600;color:#4a5a50;}
+  .sb-ct{padding:0 5px;text-align:center;font-size:10px;font-weight:600;color:#4a5a50;}
+  .sb-ct.ct-expired{color:#c1453f;font-weight:800;}.sb-ct.ct-soon{color:#d9731c;font-weight:800;}
+  .sb-cc{width:26px;min-width:26px;padding:0;background:var(--c);text-align:center;}
+  .sb-c{display:block;width:100%;height:24px;line-height:24px;background:transparent;color:#10241a;border:none;border-radius:0;font-family:inherit;font-weight:800;font-size:10px;padding:0;margin:0;}
   button.sb-c{cursor:pointer;}
-  button.sb-c:hover{filter:brightness(1.08);}
+  button.sb-c:hover{background:rgba(255,255,255,.22);}
   .sb-p.c-rejected .sb-c{color:#fff;}
-  .sb-blank{background:#fff;}.sb-blank:hover{background:#fff;}
-  .sb-blank .sb-c{background:#fff;}
-  .sb-rank{position:absolute;inset:0;display:none;flex-direction:column;background:#fff;}
+  .sb-blank,.sb-blank:hover{background:#fff;}
+  .sb-blank .sb-cc{background:#fff;}
+  .sb-rank{position:absolute;left:0;top:0;right:0;bottom:0;display:none;flex-direction:column;background:#fff;}
   .sb-rank button{flex:1;width:100%;border:none;background:#dfe4dc;color:#222;font-size:7px;line-height:1;padding:0;cursor:pointer;}
   .sb-rank button + button{border-top:1px solid #c3c9c1;}
   .sb-rank button:disabled{opacity:.3;cursor:default;}
@@ -665,8 +669,8 @@
   .sb-p.c-approved{--c:#7cc050;} .sb-p.c-urgent{--c:#4aa3df;} .sb-p.c-follow{--c:#f1c40f;} .sb-p.c-rejected{--c:#e0584f;}
   .sb-p[draggable=true]{cursor:grab;user-select:none;-webkit-user-select:none;}
   .sb-p.sb-dragging{opacity:.35;}
-  .sb-p.sb-ob{box-shadow:0 -4px 0 0 #ffe66b,0 2px 6px rgba(0,0,0,.35);}
-  .sb-p.sb-oa{box-shadow:0 4px 0 0 #ffe66b,0 2px 6px rgba(0,0,0,.35);}
+  .sb-p.sb-ob > *{box-shadow:inset 0 3px 0 0 #ffe66b;}
+  .sb-p.sb-oa > *{box-shadow:inset 0 -3px 0 0 #ffe66b;}
   .sp-grp.sb-drop{background:rgba(255,255,255,.16);outline:2px dashed rgba(255,255,255,.85);outline-offset:-2px;}
   .sb-rm{position:absolute;left:-7px;top:-7px;width:17px;height:17px;border-radius:50%;border:none;background:#fff;color:#a33;font-size:12px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0;box-shadow:0 1px 3px rgba(0,0,0,.4);}
   .sb-p:hover .sb-rm{display:flex;}
@@ -2189,7 +2193,18 @@ function renderTabContent(){
     renderFilters();
     renderList();
   }
+  fitShadowBoards();
 }
+// o campo da Shadow Team ajusta-se à largura disponível (as tabelas mantêm tudo numa linha, sem cortar nomes)
+function fitShadowBoards(){
+  document.querySelectorAll('.sb-board').forEach(b => {
+    b.style.zoom = '';
+    const sc = b.closest('.sp-scroll'); if(!sc) return;
+    const avail = sc.clientWidth, need = b.scrollWidth;
+    if(avail > 0 && need > avail + 1) b.style.zoom = Math.max(0.55, avail / need).toFixed(3);
+  });
+}
+window.addEventListener('resize', fitShadowBoards);
 
 function renderLoadingScreen(msg){
   document.getElementById('appRoot').innerHTML = `<div class="loading-state">${escapeHtml(msg)}</div>`;
@@ -3322,20 +3337,22 @@ async function dropShadowPlayer(stId, pid, pos, refPid, after){
 function sbPlayerHtml(p, cls, letter, title, ctl){
   const club = clubInfo(p.clubId);
   const year = /^(\d{4})/.test(p.birthDate || '') ? p.birthDate.slice(0,4) : '';
-  const logo = club ? (club.logo ? `<img class="sb-logo" src="${club.logo}" alt="">` : `<span class="sb-logo ini">${escapeHtml(initials(club.name))}</span>`) : `<span class="sb-logo ini">–</span>`;
+  const logo = club ? (club.logo ? `<img class="sb-logo" src="${club.logo}" alt="">` : `<span class="sb-logo ini">${escapeHtml(initials(club.name))}</span>`) : '';
+  const cs = contractStatus(p.contractUntil);
+  const contract = p.contractUntil && /^\d{4}-\d{2}-\d{2}$/.test(p.contractUntil) ? p.contractUntil.split('-').reverse().join('/') : '';
   return `
-  <div class="sb-p ${cls}" ${ctl && ctl.attrs ? ctl.attrs : ''} title="${escapeHtml(p.name)} · ${club ? escapeHtml(club.name) : 'Sem clube'}${year ? ' · ' + year : ''}">
-    <span class="sb-no">${ctl && ctl.no ? ctl.no : ''}${ctl && ctl.rank ? ctl.rank : ''}</span>
-    <span class="sb-lg">${logo}</span>
-    <button type="button" class="sb-n" onclick="openDossier('${p.id}')">${escapeHtml(p.name)}</button>
+  <div class="sb-p ${cls}" ${ctl && ctl.attrs ? ctl.attrs : ''} title="${escapeHtml(p.name)} · ${club ? escapeHtml(club.name) : 'Sem clube'}${year ? ' · ' + year : ''}${contract ? ' · contrato até ' + contract : ''}">
+    <span class="sb-no">${ctl && ctl.no ? ctl.no : ''}${ctl && ctl.rank ? ctl.rank : ''}${ctl && ctl.rm ? ctl.rm : ''}</span>
+    <span class="sb-nm"><button type="button" class="sb-n" onclick="openDossier('${p.id}')">${escapeHtml(p.name)}</button></span>
+    <span class="sb-cl">${logo}${club ? escapeHtml(club.name) : '—'}</span>
     <span class="sb-y">${year}</span>
-    ${ctl && ctl.cat ? ctl.cat : `<span class="sb-c" title="${escapeHtml(title)}">${letter}</span>`}
-    ${ctl && ctl.rm ? ctl.rm : ''}
+    <span class="sb-ct ${cs && cs.cls !== 'ct-ok' ? cs.cls : ''}">${contract}</span>
+    <span class="sb-cc">${ctl && ctl.cat ? ctl.cat : `<span class="sb-c" title="${escapeHtml(title)}">${letter}</span>`}</span>
   </div>`;
 }
 // cabeçalho e linha em branco da "tabela" de cada posição
-const SB_TH = `<div class="sb-th"><span>#</span><span></span><span>Jogador</span><span>Ano</span><span>Cat.</span></div>`;
-const SB_BLANK = `<div class="sb-p sb-blank"><span class="sb-no"></span><span class="sb-lg"></span><span class="sb-n"></span><span class="sb-y"></span><span class="sb-c"></span></div>`;
+const SB_TH = `<div class="sb-th"><span>#</span><span>Jogador</span><span>Clube</span><span>Ano</span><span>Contrato</span><span>Cat.</span></div>`;
+const SB_BLANK = `<div class="sb-p sb-blank"><span class="sb-no"></span><span class="sb-nm"><span class="sb-n">&nbsp;</span></span><span class="sb-cl"></span><span class="sb-y"></span><span class="sb-ct"></span><span class="sb-cc"></span></div>`;
 function sbTableHtml(rowsHtml){ return `<div class="sb-tbl">${SB_TH}${rowsHtml || SB_BLANK}</div>`; }
 function shortlistPitchCardHtml(p, no){
   const st = p.status || '';
