@@ -899,6 +899,9 @@
   .ph-logos img{height:64px;max-width:90px;object-fit:contain;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.4);}
   .ph-logos img.ph-flag{height:44px;border-radius:4px;}
   .ph-strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:rgba(0,0,0,.5);border-top:1px solid rgba(255,255,255,.1);}
+  .tm-import{border:1px dashed var(--line);border-radius:var(--radius);padding:10px 12px;margin:0 0 14px;}
+  .tm-import summary{cursor:pointer;font-weight:600;font-size:13.5px;}
+  .tm-import textarea{width:100%;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:12px;background:var(--pitch-panel-raise);border:1px solid var(--line);color:var(--chalk);border-radius:var(--radius);padding:8px;}
   .mv-label{font-family:var(--font-display);font-weight:600;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;}
   .mv-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;}
   .mv-input{width:200px;max-width:100%;background:var(--pitch-panel);border:1px solid var(--line);border-radius:var(--radius);padding:9px 12px;color:var(--chalk);font-size:15px;font-weight:600;}
@@ -2617,10 +2620,20 @@ function playerFormFields(p){
 }
 
 function openAddModal(){
+  tmPending = null;
   document.getElementById('modalRoot').innerHTML = `
     <div class="overlay" onclick="if(event.target===this) closeModal()">
       <div class="modal">
         <h2>Novo Jogador</h2>
+        <details class="tm-import">
+          <summary>Preencher a partir do Transfermarkt</summary>
+          <div class="field-hint" style="margin:8px 0;">Envia-me o link do jogador no chat; eu devolvo uma linha de código para colares aqui.</div>
+          <textarea id="tm_paste" rows="3" placeholder='Cola aqui o código (começa por {"tm":1 …)'></textarea>
+          <div style="display:flex;gap:10px;align-items:center;margin-top:8px;">
+            <button type="button" class="btn" onclick="applyTmImport()">Preencher campos</button>
+            <span id="tm_msg" class="field-hint"></span>
+          </div>
+        </details>
         ${playerFormFields()}
         <div class="modal-actions">
           <button class="btn" onclick="closeModal()">Cancelar</button>
@@ -2633,6 +2646,47 @@ function openAddModal(){
   setTimeout(()=>{ const el=document.getElementById('f_name'); if(el) el.focus(); }, 50);
 }
 function closeModal(){ document.getElementById('modalRoot').innerHTML = ''; }
+
+/* ---------------- preencher o novo jogador a partir de dados do Transfermarkt ---------------- */
+let tmPending = null; // valor de mercado, data e link vindos da importação; só se gravam ao criar a ficha
+function tmNorm(t){ return (t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+function tmSelectByName(selId, name){
+  const sel = document.getElementById(selId); if(!sel || !name) return false;
+  const n = tmNorm(name); if(!n) return false;
+  const opts = [...sel.options].filter(o => o.value);
+  const hit = opts.find(o => tmNorm(o.textContent) === n) || opts.find(o => { const m = tmNorm(o.textContent); return m && (m.includes(n) || n.includes(m)); });
+  if(hit){ sel.value = hit.value; return true; }
+  return false;
+}
+function applyTmImport(){
+  const msg = document.getElementById('tm_msg');
+  const say = t => { if(msg) msg.textContent = t; };
+  let d;
+  try{ d = JSON.parse((document.getElementById('tm_paste').value || '').trim()); }catch(e){ say('Código inválido — cola a linha completa.'); return; }
+  if(!d || typeof d !== 'object' || d.tm !== 1){ say('Este código não é do Transfermarkt (falta "tm":1).'); return; }
+  const set = (id, v) => { const el = document.getElementById(id); if(el && v !== undefined && v !== null && v !== '') el.value = v; };
+  const done = [], missing = [];
+  if(d.name){ set('f_name', String(d.name).trim()); done.push('nome'); }
+  if(d.position && POSITIONS.some(x=>x.v===d.position)){ set('f_pos', d.position); done.push('posição'); }
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d.birth||'')){ set('f_birth', d.birth); done.push('nascimento'); }
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d.contract||'')){ set('f_contract', d.contract); done.push('contrato'); }
+  if(Number(d.height) >= 130 && Number(d.height) <= 220){ set('f_height', Math.round(Number(d.height))); done.push('altura'); }
+  if(['Direito','Esquerdo','Ambidextro'].includes(d.foot)){ set('f_foot', d.foot); done.push('pé'); }
+  if(d.nationality){ if(tmSelectByName('f_nat', d.nationality)) done.push('nacionalidade'); else missing.push('seleção "'+d.nationality+'" (não existe nas tuas seleções)'); }
+  if(d.club){
+    if(tmSelectByName('f_club', d.club)) done.push('clube');
+    else {
+      missing.push('clube "'+d.club+'" (não existe — cria-o abaixo)');
+      const form = document.getElementById('inlineClubForm');
+      if(form && form.hidden) toggleInlineClubForm();
+      set('ic_name', d.club);
+    }
+  }
+  tmPending = {};
+  if(d.marketValue){ tmPending.marketValue = String(d.marketValue).trim().slice(0,40); tmPending.marketValueDate = /^\d{4}-\d{2}-\d{2}$/.test(d.marketValueDate||'') ? d.marketValueDate : todayIso(); done.push('valor de mercado'); }
+  if(typeof d.url === 'string' && /^https:\/\/(www\.)?transfermarkt\.[a-z.]+\//i.test(d.url)){ tmPending.tmUrl = d.url; }
+  say('Preenchido: ' + (done.join(', ') || 'nada') + (missing.length ? ' · Por tratar: ' + missing.join('; ') : '') + '.');
+}
 
 function readPlayerForm(){
   return {
@@ -2660,12 +2714,14 @@ async function submitNewPlayer(){
     id: uid(),
     ...fields,
     photo,
+    ...(tmPending || {}),
     status: '',
     statusChangedAt: Date.now(),
     rating: 0,
     notes: [],
     createdAt: Date.now(),
   };
+  tmPending = null;
   players.push(p);
   await saveData();
   closeModal();
@@ -5140,6 +5196,7 @@ function renderReportTabHtml(p){
           <div class="mv-row">
             <input id="mvInput" class="mv-input" type="text" maxlength="40" placeholder="ex: 1,5 M€" value="${escapeHtml(p.marketValue || '')}" onkeydown="if(event.key==='Enter') this.blur();" onchange="commitMarketValue('${p.id}', this.value)">
             <span class="mv-date" id="mvDate">${marketDateHtml(p)}</span>
+            ${p.tmUrl ? `<a class="mv-date" href="${escapeHtml(p.tmUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">Ver no Transfermarkt ↗</a>` : ''}
           </div>
         </div>
         <div class="section">
