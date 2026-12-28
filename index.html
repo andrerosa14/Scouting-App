@@ -34,9 +34,9 @@
     --status-follow:#d7b23c;
     --status-rejected:#c1453f;
     --st-cat-second:#bfe0a8;
-    --radius:4px;
-    --font-display:'EB Garamond',Georgia,serif;
-    --font-body:'EB Garamond',Georgia,serif;
+    --radius:8px;
+    --font-display:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+    --font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
   }
   /* ---------- tema claro (fundo cinzento claro + painéis brancos) ---------- */
   :root[data-theme="light"]{
@@ -88,7 +88,7 @@
   .theme-toggle svg{flex-shrink:0;}
   @media (max-width:600px){ .theme-toggle .theme-toggle-label{display:none;} .theme-toggle{padding:8px 10px;} }
   *{box-sizing:border-box;}
-  body{margin:0;background:var(--pitch-dark);color:var(--chalk);font-family:var(--font-body);font-size:16px;font-size-adjust:0.5;line-height:1.5;-webkit-font-smoothing:antialiased;}
+  body{margin:0;background:#0f211a;color:var(--chalk);font-family:var(--font-body);font-size:15px;font-size-adjust:none;line-height:1.5;-webkit-font-smoothing:antialiased;}
   ::selection{background:var(--gold-dim);color:var(--chalk);}
   input,select,textarea,button{font-family:inherit;color:inherit;}
   button{cursor:pointer;}
@@ -1054,6 +1054,118 @@
     .cal-dow{padding:5px 2px;font-size:9px;text-align:center;letter-spacing:0;}
     .cal-list-row{flex-wrap:wrap;}
   }
+
+
+  /* ---------- Shortlist em tabela (estilo Excel) ---------- */
+  .slx-wrap{border:1px solid var(--line);border-radius:6px;overflow:auto;max-height:calc(100vh - 290px);background:var(--pitch-panel);}
+  .slx{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px;white-space:nowrap;}
+  .slx th{position:sticky;top:0;z-index:2;background:var(--pitch-panel-raise);color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.07em;text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line-soft);}
+  .slx td{padding:0 12px;height:46px;border-bottom:1px solid var(--line-soft);border-right:1px solid var(--line-soft);vertical-align:middle;}
+  .slx th:last-child,.slx td:last-child{border-right:0;}
+  .slx tbody tr:nth-child(even) td{background:rgba(255,255,255,.025);}
+  .slx tbody tr:hover td{background:var(--pitch-panel-raise);}
+  .slx tbody tr:last-child td{border-bottom:0;}
+  .slx .c-n{width:44px;text-align:center;color:var(--muted);font-size:12px;}
+  .slx td.c-name{cursor:pointer;min-width:200px;}
+  .slx td.c-name:hover .slx-nm{text-decoration:underline;}
+  .slx-av{display:inline-flex;width:30px;height:30px;border-radius:50%;background:var(--pitch-panel-raise);border:1px solid var(--line-soft);align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--muted);overflow:hidden;vertical-align:middle;margin-right:10px;}
+  .slx-av img{width:100%;height:100%;object-fit:cover;}
+  .slx-nm{font-weight:600;vertical-align:middle;}
+  .slx-pos{display:inline-block;background:var(--pitch-panel-raise);border:1px solid var(--line-soft);border-radius:3px;padding:1px 7px;font-weight:600;font-size:11.5px;}
+  .slx td.c-club span{vertical-align:middle;}
+  .slx td.c-club .club-logo-mini{vertical-align:middle;margin-right:7px;}
+  .slx td.c-age{text-align:center;}
+  .slx-sel{background:transparent;border:1px solid transparent;border-radius:4px;color:inherit;font:inherit;padding:5px 6px;min-width:150px;cursor:pointer;}
+  .slx-sel:hover,.slx-sel:focus{border-color:var(--gold-dim);background:var(--pitch-panel);outline:none;}
+  .slx-sel option{background:var(--pitch-panel);color:var(--chalk);}
+  .slx-stars{display:inline-flex;gap:1px;}
+  .slx-star{background:none;border:0;padding:2px;cursor:pointer;line-height:0;}
+  .slx-star:hover svg{fill:var(--gold);}
+  .slx th.c-ref,.slx td.c-ref{text-align:center;}
+  .slx-check{display:inline-flex;cursor:pointer;}
+  .slx-check input{position:absolute;opacity:0;pointer-events:none;}
+  .slx-check span{width:22px;height:22px;border:1.5px solid var(--line);border-radius:5px;display:inline-flex;align-items:center;justify-content:center;transition:background .12s,border-color .12s;}
+  .slx-check:hover span{border-color:var(--gold-dim);}
+  .slx-check input:checked + span{background:var(--status-approved);border-color:var(--status-approved);}
+  .slx-check input:checked + span::after{content:"\2713";color:#0d1f10;font-weight:800;font-size:15px;line-height:1;}
+  .slx-check input:focus-visible + span{outline:2px solid var(--gold);outline-offset:2px;}
+  .slx-rm{width:24px;height:24px;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;}
+  .slx-rm:hover{border-color:var(--terracotta);color:var(--terracotta);}
+  .slx td.c-rm{width:40px;text-align:center;padding:0 6px;}
+  .slx-dash{color:var(--muted);}
+  .slx-foot{margin-top:10px;font-size:12.5px;color:var(--muted);}
+  :root[data-theme="light"] .slx tbody tr:nth-child(even) td{background:rgba(20,30,40,.025);}
+  :root[data-theme="light"] .slx tbody tr:hover td{background:#eef3ef;}
+  :root[data-theme="light"] .slx-check input:checked + span::after{color:#ffffff;}
+  @media (max-width:720px){ .slx-wrap{max-height:none;} }
+  /* ---------- Início (v2): faixa de boas-vindas + mosaicos modernos ---------- */
+  .home-v2{--font-display:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;font-family:var(--font-body);font-size:15px;font-size-adjust:none;display:flex;flex-direction:column;align-items:stretch;min-height:100vh;background:#0f211a;}
+  .home-v2>*{width:100%;box-sizing:border-box;}
+  header{order:0;padding:18px 40px;background:#0b1913;border-bottom:1px solid #1f3a2e;}
+  .motif{display:none;}
+  .header-inner{align-items:center;}
+  .brand{flex-direction:row;align-items:center;gap:12px;}
+  .brand span{display:none;}
+  .brand h1{font-size:18px;font-weight:650;letter-spacing:.04em;}
+  .home-logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#5f9260,#204634);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;}
+  .home-v2 .c-hero{order:1;width:calc(100% - 80px);margin:28px 40px 0;border-radius:16px;padding:30px 34px;background:radial-gradient(120% 160% at 0% 0%,#2a5a43 0%,#17382a 55%,#12271f 100%);border:1px solid #2b5441;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap;}
+  .c-hello{font-size:28px;font-weight:650;letter-spacing:-.01em;color:#f1eee3;}
+  .c-sub{margin-top:6px;color:#a9c3b3;font-size:14px;}
+  .c-kpis{display:flex;gap:14px;}
+  .c-kpi{min-width:128px;background:rgba(10,25,19,.55);border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:14px 18px;}
+  .c-kpi b{display:block;font-size:30px;font-weight:650;line-height:1.1;color:#f1eee3;}
+  .c-kpi span{font-size:11px;color:#9bb5a6;text-transform:uppercase;letter-spacing:.08em;}
+  .c-kpi.gold b{color:#e0b45a;} .c-kpi.green b{color:#8fc17f;}
+  .home-v2 .home-wrap{order:2;padding:24px 40px 8px;}
+  .home-v2 .home-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;justify-content:stretch;}
+  .home-v2 .tile{--ac:#7fc08a;width:auto;height:112px;background:linear-gradient(180deg,#17352a,#13291f);border:1px solid #234536;border-radius:14px;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px;padding:0 22px;text-align:left;box-shadow:none;}
+  .home-v2 .tile:hover{border-color:var(--ac);transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35);}
+  .home-v2 .tile-icon{width:50px;height:50px;border-radius:13px;border:0;background:color-mix(in srgb,var(--ac) 22%,transparent);color:var(--ac);flex-shrink:0;}
+  .home-v2 .tile:hover .tile-icon{border:0;}
+  .home-v2 .tile-body{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-width:0;}
+  .home-v2 .tile-label{font-size:16px;font-weight:600;color:#f1eee3;}
+  .home-v2 .tile-count{font-size:12.5px;color:#8fa89a;}
+  .home-v2 .tile:nth-child(1){--ac:#7fc08a;} .home-v2 .tile:nth-child(2){--ac:#7aa6ba;} .home-v2 .tile:nth-child(3){--ac:#e0b45a;} .home-v2 .tile:nth-child(4){--ac:#b9c98a;}
+  .home-v2 .tile:nth-child(5){--ac:#6fbfb2;} .home-v2 .tile:nth-child(6){--ac:#d9755a;} .home-v2 .tile:nth-child(7){--ac:#e0b45a;} .home-v2 .tile:nth-child(8){--ac:#9aa8e0;}
+  .home-v2 .home-urgent-wrap{order:3;margin:16px auto 0;padding:0 40px;}
+  .home-v2 .urgent-panel{border-radius:14px;border-color:#2c5a43;}
+  .home-v2 .home-comp-wrap{order:4;padding:0 40px;}
+  .home-v2 .home-insights-wrap{order:5;padding:0 40px;}
+  .home-v2 .home-stats-wrap{order:6;margin:16px auto 40px;padding:0 40px;}
+  .home-v2 .stat-card{border-radius:12px;background:#13291f;border-color:#234536;}
+  .home-v2 footer{order:9;margin-top:auto;justify-content:center;text-align:center;}
+  /* tema claro */
+  :root[data-theme="light"] .home-v2{background:#f2f5f3;}
+  :root[data-theme="light"] header{background:#ffffff;border-bottom-color:#e1e6e3;}
+  :root[data-theme="light"] body{background:#f2f5f3;}
+  :root[data-theme="light"] .home-v2 .tile{background:#ffffff;border-color:#dfe5e1;box-shadow:0 1px 2px rgba(20,40,30,.05);}
+  :root[data-theme="light"] .home-v2 .tile:hover{border-color:var(--ac);box-shadow:0 10px 22px rgba(20,40,30,.12);}
+  :root[data-theme="light"] .home-v2 .tile-icon{border:0;background:color-mix(in srgb,var(--ac) 14%,#ffffff);color:var(--ac);}
+  :root[data-theme="light"] .home-v2 .tile-label{color:#16232b;}
+  :root[data-theme="light"] .home-v2 .tile-count{color:#6b7780;}
+  :root[data-theme="light"] .home-v2 .tile:nth-child(1){--ac:#3f8a56;} :root[data-theme="light"] .home-v2 .tile:nth-child(2){--ac:#4a7f98;}
+  :root[data-theme="light"] .home-v2 .tile:nth-child(3){--ac:#b98a2e;} :root[data-theme="light"] .home-v2 .tile:nth-child(4){--ac:#7d9a45;}
+  :root[data-theme="light"] .home-v2 .tile:nth-child(5){--ac:#2f9a8c;} :root[data-theme="light"] .home-v2 .tile:nth-child(6){--ac:#c4573b;}
+  :root[data-theme="light"] .home-v2 .tile:nth-child(7){--ac:#b98a2e;} :root[data-theme="light"] .home-v2 .tile:nth-child(8){--ac:#5f6fc0;}
+  :root[data-theme="light"] .home-v2 .urgent-panel{border-color:var(--status-urgent);}
+  :root[data-theme="light"] .home-v2 .stat-card{background:#ffffff;border-color:#dfe5e1;}
+  /* telemóvel / ecrãs pequenos */
+  @media (max-width:900px){
+    header{padding:14px 18px;}
+    .home-v2 .c-hero{width:calc(100% - 36px);margin:18px 18px 0;padding:22px 20px;}
+    .c-hello{font-size:23px;}
+    .c-kpis{width:100%;}
+    .c-kpi{flex:1;min-width:0;padding:12px 14px;}
+    .c-kpi b{font-size:24px;}
+    .home-v2 .home-wrap{padding:18px 18px 8px;}
+    .home-v2 .home-urgent-wrap,.home-v2 .home-comp-wrap,.home-v2 .home-insights-wrap,.home-v2 .home-stats-wrap{padding:0 18px;}
+  }
+  @media (max-width:520px){
+    .home-v2 .home-tiles{grid-template-columns:1fr 1fr;gap:10px;}
+    .home-v2 .tile{height:auto;min-height:100px;flex-direction:column;align-items:flex-start;justify-content:center;gap:10px;padding:14px;}
+    .home-v2 .tile-icon{width:42px;height:42px;}
+    .home-v2 .tile-label{font-size:14.5px;}
+  }
 </style>
 </head>
 <body>
@@ -1745,12 +1857,38 @@ function tileCountLabel(tab){
   if(tab==='calendario') return `${competitions.length} competi${competitions.length===1?'ção':'ções'}`;
   return '';
 }
+const HOME_USER_NAME = 'André';
+function homeHeroHtml(){
+  const h = new Date().getHours();
+  const greet = h < 12 ? 'Bom dia' : (h < 20 ? 'Boa tarde' : 'Boa noite');
+  const urgent = players.filter(p => currentUrgencyLevel(p) === 'A').length;
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const addedMonth = players.filter(p => p.createdAt && p.createdAt >= startOfMonth).length;
+  const sub = urgent === 0
+    ? 'Sem jogadores em observação com urgência.'
+    : `Tens ${urgent} jogador${urgent===1?'':'es'} em observação com urgência.`;
+  return `
+    <div class="c-hero tab-fade">
+      <div>
+        <div class="c-hello">${greet}, ${escapeHtml(HOME_USER_NAME)}</div>
+        <div class="c-sub">${sub}</div>
+      </div>
+      <div class="c-kpis">
+        <div class="c-kpi"><b>${players.length}</b><span>Jogadores</span></div>
+        <div class="c-kpi green"><b>${urgent}</b><span>Urgência</span></div>
+        <div class="c-kpi gold"><b>+${addedMonth}</b><span>Este mês</span></div>
+      </div>
+    </div>`;
+}
 function homeTilesHtml(){
   return TABS.map(t=>`
     <button class="tile" onclick="switchTab('${t.v}')">
       <div class="tile-icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${t.icon}</svg></div>
-      <div class="tile-label">${t.label}</div>
-      <div class="tile-count">${tileCountLabel(t.v)}</div>
+      <div class="tile-body">
+        <div class="tile-label">${t.label}</div>
+        <div class="tile-count">${tileCountLabel(t.v)}</div>
+      </div>
     </button>`).join('');
 }
 function toggleUrgentPanel(){
@@ -2094,6 +2232,7 @@ document.addEventListener('keydown', e => {
 });
 function renderMainShell(){
   const inSection = activeTab !== null;
+  document.getElementById('appRoot').className = inSection ? '' : 'home-v2';
   document.getElementById('appRoot').innerHTML = `
     <header>
       <svg class="motif" viewBox="0 0 1100 160" preserveAspectRatio="none">
@@ -2103,6 +2242,7 @@ function renderMainShell(){
       </svg>
       <div class="header-inner">
         <div class="brand">
+          <div class="home-logo">SB</div>
           <h1>SCOUTING BASE</h1>
           <span>A tua base de dados pessoal de jogadores observados</span>
         </div>
@@ -2125,6 +2265,7 @@ function renderMainShell(){
     <div class="shell ${activeTab==='tatico' ? 'shell-wide' : ''}">
       <div id="tabContent" class="tab-fade"></div>
     </div>` : `
+    ${homeHeroHtml()}
     <div class="home-wrap tab-fade">
       <div class="home-tiles">${homeTilesHtml()}</div>
     </div>
@@ -2213,11 +2354,13 @@ function fitShadowBoards(){
 window.addEventListener('resize', fitShadowBoards);
 
 function renderLoadingScreen(msg){
+  document.getElementById('appRoot').className = '';
   document.getElementById('appRoot').innerHTML = `<div class="loading-state">${escapeHtml(msg)}</div>`;
 }
 
 /* ---------------- GitHub setup screen ---------------- */
 function renderSetupScreen(errorMsg){
+  document.getElementById('appRoot').className = '';
   document.getElementById('appRoot').innerHTML = `
     <div class="setup-wrap">
       <div class="setup-card">
@@ -2281,6 +2424,7 @@ async function connectAndLoad(){
 }
 
 function renderConnectionError(e){
+  document.getElementById('appRoot').className = '';
   document.getElementById('appRoot').innerHTML = `
     <div class="setup-wrap">
       <div class="setup-card">
@@ -3457,20 +3601,85 @@ function renderShortlistDetailHtml(){
       <button type="button" class="${campo ? '' : 'active'}" onclick="setShortlistView('lista')">Lista</button>
       <button type="button" class="${campo ? 'active' : ''}" onclick="setShortlistView('campo')">Shadow Team</button>
     </div>
-    ${campo ? shortlistShadowHtml(sl) : `<div class="list">${list.map(p=>{
-      const pos = posInfo(p.position);
-      const club = clubInfo(p.clubId);
-      return `
-      <div class="row" style="cursor:pointer;" onclick="openDossier('${p.id}')">
-        ${avatarHtml(p.photo, initials(p.name), pos.line)}
-        <div class="name">${escapeHtml(p.name)}</div>
-        <div class="club">${club && club.logo ? `<img src="${club.logo}" class="club-logo-mini" alt="">` : ''}<span>${club?escapeHtml(club.name):'—'}</span></div>
-        <div class="pos-tag">${pos.v}</div>
-        <div></div>
-        <button type="button" class="btn-ghost" style="justify-self:end;" onclick="event.stopPropagation(); toggleShortlistPlayer('${sl.id}','${p.id}').then(renderTabContent);">Remover</button>
-      </div>`;
-    }).join('')}</div>`}`}
+    ${campo ? shortlistShadowHtml(sl) : shortlistTableHtml(sl, list)}`}
   `;
+}
+
+/* ---- shortlist em formato de tabela (estilo Excel) ---- */
+function slStarsHtml(p){
+  let out = '<div class="slx-stars">';
+  for(let i=1;i<=5;i++){
+    out += `<button type="button" class="slx-star" title="${i}/5" onclick="event.stopPropagation(); slSetRating('${p.id}',${i})"><svg width="15" height="15" viewBox="0 0 24 24" fill="${i<=(p.rating||0)?'var(--gold)':'none'}" stroke="var(--gold-dim)" stroke-width="1.4"><polygon points="12 2 15 9 22 9.5 16.5 14.5 18 21.5 12 18 6 21.5 7.5 14.5 2 9.5 9 9"/></svg></button>`;
+  }
+  return out + '</div>';
+}
+function slEnqSelectHtml(p){
+  const opts = enquadramentoOptionsFor(p);
+  const list = (p.enquadramento && !opts.includes(p.enquadramento)) ? [...opts, p.enquadramento] : opts;
+  return `<select class="slx-sel" onchange="slSetEnquadramento('${p.id}', this.value)">
+    <option value="">—</option>
+    ${list.map(v=>`<option value="${escapeHtml(v)}" ${p.enquadramento===v?'selected':''}>${escapeHtml(v)}</option>`).join('')}
+  </select>`;
+}
+function shortlistTableHtml(sl, list){
+  const refCount = list.filter(p=>p.referenciado).length;
+  const rows = list.map((p,i)=>{
+    const pos = posInfo(p.position);
+    const club = clubInfo(p.clubId);
+    const age = calcAge(p.birthDate);
+    const st = statusInfo(p.status);
+    return `
+    <tr>
+      <td class="c-n">${i+1}</td>
+      <td class="c-name" onclick="openDossier('${p.id}')">
+        <span class="slx-av">${p.photo ? `<img src="${p.photo}" alt="">` : escapeHtml(initials(p.name))}</span>
+        <span class="slx-nm">${escapeHtml(p.name)}</span>
+      </td>
+      <td class="c-pos"><span class="slx-pos">${pos.v}</span></td>
+      <td class="c-club">${club && club.logo ? `<img src="${club.logo}" class="club-logo-mini" alt="">` : ''}<span>${club ? escapeHtml(club.name) : '—'}</span></td>
+      <td class="c-age">${age !== null ? age : '—'}</td>
+      <td class="c-enq">${slEnqSelectHtml(p)}</td>
+      <td class="c-rate">${slStarsHtml(p)}</td>
+      <td class="c-st">${p.status ? `<span class="status-pill ${st.cls}" title="${escapeHtml(st.label)}">${escapeHtml(st.short)}</span>` : '<span class="slx-dash">—</span>'}</td>
+      <td class="c-ref"><label class="slx-check" title="Já estava referenciado"><input type="checkbox" ${p.referenciado?'checked':''} onchange="slToggleRef('${p.id}', this.checked)"><span></span></label></td>
+      <td class="c-rm"><button type="button" class="slx-rm" title="Remover da shortlist" onclick="toggleShortlistPlayer('${sl.id}','${p.id}').then(renderTabContent);">×</button></td>
+    </tr>`;
+  }).join('');
+  return `
+    <div class="slx-wrap">
+      <table class="slx">
+        <thead><tr>
+          <th class="c-n">#</th><th>Jogador</th><th>Pos.</th><th>Clube</th><th>Idade</th>
+          <th>Enquadramento</th><th>Avaliação</th><th>Estado</th><th class="c-ref">Já referenciado</th><th></th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>
+    <div class="slx-foot">${list.length} jogador${list.length===1?'':'es'} · ${refCount} já referenciado${refCount===1?'':'s'}</div>`;
+}
+async function slSetEnquadramento(id, v){
+  const p = players.find(x=>x.id===id); if(!p) return;
+  p.enquadramento = v || null;
+  await saveData();
+  if(openDossierId) renderDossier();
+}
+async function slSetRating(id, n){
+  const p = players.find(x=>x.id===id); if(!p) return;
+  p.rating = (p.rating === n ? 0 : n);
+  await saveData();
+  render();
+}
+async function slToggleRef(id, checked){
+  const p = players.find(x=>x.id===id); if(!p) return;
+  p.referenciado = !!checked;
+  await saveData();
+  const f = document.querySelector('.slx-foot');
+  if(f){
+    const sl = shortlists.find(x=>x.id===activeShortlistId);
+    const list = sl ? players.filter(q=>sl.playerIds.includes(q.id)) : [];
+    const n = list.filter(q=>q.referenciado).length;
+    f.textContent = `${list.length} jogador${list.length===1?'':'es'} · ${n} já referenciado${n===1?'':'s'}`;
+  }
 }
 function exportShortlistShadowPdf(id){
   const sl = shortlists.find(x=>x.id===id);
