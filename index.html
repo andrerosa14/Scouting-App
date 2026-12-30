@@ -6044,6 +6044,17 @@ function playerPresentationHtml(p){
     ? `<div class="fp-sc"><small>Enquadramento</small><b>—</b></div>`
     : `<div class="fp-sc fp-enq" style="--ec:${enqColor}"><small>Enquadramento</small><div class="fp-enq-row"><span class="fp-enq-chip" style="background:${enqColor};color:${enqText};">${escapeHtml(enqCat ? enqCat.letter : p.enquadramento)}</span>${enqCat ? `<b>${escapeHtml(p.enquadramento)}</b>` : ''}</div></div>`;
 
+  // dados adicionais: agência (com data), redes sociais, % de minutos e cláusula de rescisão — só aparecem se houver algum preenchido
+  const hasExtras = !!(p.agency || p.socialUrl || (p.minutesPct !== undefined && p.minutesPct !== null && p.minutesPct !== '') || p.releaseClause);
+  const socialShort = p.socialUrl ? String(p.socialUrl).replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,'') : '';
+  const extrasHtml = !hasExtras ? '' : `
+      <div class="fp-facts fp-facts2">
+        <div><span>Agência</span><b>${p.agency ? escapeHtml(p.agency) : '—'}</b>${p.agency && p.agencyDate ? `<small>a ${escapeHtml(fmtDateOnly(p.agencyDate) || p.agencyDate)}</small>` : ''}</div>
+        <div><span>Minutos jogados</span><b>${(p.minutesPct !== undefined && p.minutesPct !== null && p.minutesPct !== '') ? escapeHtml(String(p.minutesPct)) + '%' : '—'}</b></div>
+        <div><span>Cláusula de rescisão</span><b>${p.releaseClause ? escapeHtml(p.releaseClause) : '—'}</b></div>
+        <div class="lk"><span>Redes sociais</span><b>${p.socialUrl ? `<a href="${escapeHtml(p.socialUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(socialShort)}</a>` : '—'}</b></div>
+      </div>`;
+
   return `<!DOCTYPE html>
 <html lang="pt-PT">
 <head>
@@ -6080,6 +6091,9 @@ function playerPresentationHtml(p){
   .fp-facts b{display:block;font-size:13.5px;font-weight:600;overflow-wrap:anywhere;}
   .fp-facts small{display:block;font-size:10px;color:#8fc4aa;margin-top:2px;}
   .fp-facts .mv span{letter-spacing:.05em;white-space:nowrap;}
+  .fp-facts2{grid-template-columns:1.1fr .8fr 1fr 1.5fr;margin-top:0;}
+  .fp-facts2 b{font-size:13px;}
+  .fp-facts2 .lk a{color:#e6c15a;text-decoration:none;word-break:break-all;}
   .fp-facts .mv b{color:#e6c15a;font-size:15px;}
   .fp-info{background:#fff;border:1px solid #dde5df;border-radius:14px;padding:18px 20px;font-size:13px;line-height:1.6;color:#2f453a;white-space:pre-wrap;overflow-wrap:anywhere;break-inside:avoid;}
   .fp-main{padding:30px 40px 40px;display:flex;flex-direction:column;flex:1;min-width:0;}
@@ -6142,7 +6156,7 @@ function playerPresentationHtml(p){
         ${fact('Pé preferido', escapeHtml(p.foot || '—'))}
         ${fact('Contrato até', p.contractUntil ? fmtDateOnly(p.contractUntil) : '—')}
         <div class="mv"><span>Valor de mercado</span><b>${p.marketValue ? escapeHtml(p.marketValue) : '—'}</b>${p.marketValue && p.marketValueDate ? `<small>a ${escapeHtml(fmtDateOnly(p.marketValueDate) || p.marketValueDate)}</small>` : ''}</div>
-      </div>
+      </div>${extrasHtml}
     </header>
     <main class="fp-main">
       <div class="fp-stat">
@@ -6152,8 +6166,6 @@ function playerPresentationHtml(p){
       </div>
       ${p.info && p.info.trim() ? `<h3>Informações</h3><div class="fp-info">${escapeHtml(p.info.trim())}</div>` : ''}
       ${metricsHtml ? `<h3>Métricas físicas</h3><div class="fp-mt">${metricsHtml}</div>` : ''}
-      ${analysisHtml ? `<h3>Análise</h3><div class="fp-nts">${analysisHtml}</div>` : ''}
-      ${conclusion ? `<div class="fp-fin"><b>Conclusão</b><div>${escapeHtml(conclusion)}</div></div>` : ''}
       <div class="fp-foot"><span>Documento confidencial · uso interno</span><span>Gerado em ${escapeHtml(genDate)}</span></div>
     </main>
   </div>
