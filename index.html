@@ -1098,6 +1098,22 @@
   :root[data-theme="light"] .slx tbody tr:hover td{background:#eef3ef;}
   :root[data-theme="light"] .slx-check input:checked + span::after{color:#ffffff;}
   @media (max-width:720px){ .slx-wrap{max-height:none;} }
+
+  /* ---------- dados do jogador (agência, redes, % minutos, cláusula) ---------- */
+  .pf-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;}
+  .pf-field label{display:block;font-size:12px;color:var(--muted);margin:0 0 6px;font-weight:600;}
+  .pf-input{width:100%;box-sizing:border-box;background:var(--pitch-panel);border:1px solid var(--line);border-radius:var(--radius);padding:9px 12px;color:var(--chalk);font-size:14.5px;font-weight:500;}
+  .pf-input:focus{border-color:var(--gold-dim);outline:none;}
+  .pf-sub{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--muted);}
+  .pf-date{background:var(--pitch-panel);border:1px solid var(--line);border-radius:var(--radius);padding:4px 8px;color:var(--chalk);font-size:12.5px;}
+  .pf-linkrow{display:flex;gap:8px;align-items:center;}
+  .pf-open{flex-shrink:0;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--gold-dim);border-radius:var(--radius);color:var(--gold);text-decoration:none;font-size:17px;}
+  .pf-open[hidden]{display:none;}
+  .pf-open:hover{background:rgba(201,154,68,.12);}
+  .pf-suffixwrap{position:relative;max-width:160px;}
+  .pf-suffixwrap .pf-input{padding-right:30px;}
+  .pf-suffixwrap span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none;}
+  @media (max-width:720px){ .pf-grid{grid-template-columns:1fr;} }
   /* ---------- Início (v2): faixa de boas-vindas + mosaicos modernos ---------- */
   .home-v2{--font-display:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;--font-body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;font-family:var(--font-body);font-size:15px;font-size-adjust:none;display:flex;flex-direction:column;align-items:stretch;min-height:100vh;background:#0f211a;}
   .home-v2>*{width:100%;box-sizing:border-box;}
@@ -2832,6 +2848,10 @@ function applyTmImport(){
   tmPending = {};
   if(d.marketValue){ tmPending.marketValue = String(d.marketValue).trim().slice(0,40); tmPending.marketValueDate = /^\d{4}-\d{2}-\d{2}$/.test(d.marketValueDate||'') ? d.marketValueDate : todayIso(); done.push('valor de mercado'); }
   if(typeof d.url === 'string' && /^https:\/\/(www\.)?transfermarkt\.[a-z.]+\//i.test(d.url)){ tmPending.tmUrl = d.url; }
+  if(d.agency){ tmPending.agency = String(d.agency).trim().slice(0,80); tmPending.agencyDate = todayIso(); done.push('agência'); }
+  if(d.releaseClause){ tmPending.releaseClause = String(d.releaseClause).trim().slice(0,40); done.push('cláusula de rescisão'); }
+  if(d.minutesPct !== undefined && d.minutesPct !== null && d.minutesPct !== '' && Number(d.minutesPct) >= 0 && Number(d.minutesPct) <= 100){ tmPending.minutesPct = Math.round(Number(d.minutesPct)); done.push('% de minutos'); }
+  if(d.social){ const sn = normalizeSocialUrl(String(d.social)); if(sn){ tmPending.socialUrl = sn; done.push('redes sociais'); } }
   say('Preenchido: ' + (done.join(', ') || 'nada') + (missing.length ? ' · Por tratar: ' + missing.join('; ') : '') + '.');
 }
 
@@ -5051,6 +5071,81 @@ async function flushInfo(id){
   const st = document.getElementById('infoStatus'); if(st) st.textContent = 'Guardado ✓';
 }
 
+
+/* ---------------- agência, redes sociais, % minutos e cláusula de rescisão ---------------- */
+function playerExtrasHtml(p){
+  const social = p.socialUrl ? escapeHtml(p.socialUrl) : '';
+  return `
+        <div class="section" id="pfExtras">
+          <div class="mv-label">Dados do jogador</div>
+          <div class="pf-grid">
+            <div class="pf-field">
+              <label for="pf_agency">Agência do jogador</label>
+              <input id="pf_agency" class="pf-input" type="text" maxlength="80" placeholder="ex: Gestifute" value="${escapeHtml(p.agency || '')}" onkeydown="if(event.key==='Enter') this.blur();" onchange="commitPlayerField('${p.id}','agency',this.value)">
+              <div class="pf-sub"><span>Informação retirada a</span><input id="pf_agencyDate" class="pf-date" type="date" value="${p.agencyDate || ''}" onchange="commitPlayerField('${p.id}','agencyDate',this.value)"></div>
+            </div>
+            <div class="pf-field">
+              <label for="pf_social">Redes sociais (link)</label>
+              <div class="pf-linkrow">
+                <input id="pf_social" class="pf-input" type="text" inputmode="url" maxlength="300" placeholder="ex: instagram.com/jogador" value="${social}" onkeydown="if(event.key==='Enter') this.blur();" onchange="commitPlayerField('${p.id}','socialUrl',this.value)">
+                <a id="pf_socialOpen" class="pf-open" href="${social || '#'}" target="_blank" rel="noopener noreferrer" ${p.socialUrl ? '' : 'hidden'} title="Abrir link">↗</a>
+              </div>
+            </div>
+            <div class="pf-field">
+              <label for="pf_minutes">Minutos jogados (%)</label>
+              <div class="pf-suffixwrap"><input id="pf_minutes" class="pf-input" type="number" min="0" max="100" step="1" placeholder="ex: 71" value="${p.minutesPct !== undefined && p.minutesPct !== null ? p.minutesPct : ''}" onkeydown="if(event.key==='Enter') this.blur();" onchange="commitPlayerField('${p.id}','minutesPct',this.value)"><span>%</span></div>
+            </div>
+            <div class="pf-field">
+              <label for="pf_clause">Cláusula de rescisão</label>
+              <input id="pf_clause" class="pf-input" type="text" maxlength="40" placeholder="ex: 15 M€" value="${escapeHtml(p.releaseClause || '')}" onkeydown="if(event.key==='Enter') this.blur();" onchange="commitPlayerField('${p.id}','releaseClause',this.value)">
+            </div>
+          </div>
+        </div>`;
+}
+// aceita "instagram.com/x" e acrescenta https://; só deixa passar http(s)
+function normalizeSocialUrl(raw){
+  let v = (raw || '').trim();
+  if(!v) return '';
+  if(!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v;
+  return /^https?:\/\/[^\s]+\.[^\s]+$/i.test(v) ? v.slice(0,300) : null;
+}
+async function commitPlayerField(id, field, raw){
+  const p = players.find(x=>x.id===id);
+  if(!p) return;
+  let v = (raw === undefined || raw === null) ? '' : String(raw).trim();
+  if(field === 'agency'){
+    if(v === (p.agency || '')) return;
+    p.agency = v;
+    p.agencyDate = v ? todayIso() : '';
+    const d = document.getElementById('pf_agencyDate'); if(d) d.value = p.agencyDate || '';
+  } else if(field === 'agencyDate'){
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v) && v !== '') return;
+    if(v === (p.agencyDate || '')) return;
+    p.agencyDate = v;
+  } else if(field === 'socialUrl'){
+    const n = normalizeSocialUrl(v);
+    const inp = document.getElementById('pf_social');
+    if(n === null){ showToast('Link inválido — usa um endereço http(s).'); if(inp) inp.value = p.socialUrl || ''; return; }
+    if(n === (p.socialUrl || '')) { if(inp) inp.value = n; return; }
+    p.socialUrl = n;
+    if(inp) inp.value = n;
+    const a = document.getElementById('pf_socialOpen'); if(a){ a.href = n || '#'; a.hidden = !n; }
+  } else if(field === 'minutesPct'){
+    let n = v === '' ? null : Math.round(Number(v));
+    const inp = document.getElementById('pf_minutes');
+    if(n !== null && (isNaN(n) || n < 0 || n > 100)){ showToast('A percentagem tem de estar entre 0 e 100.'); if(inp) inp.value = (p.minutesPct ?? ''); return; }
+    if(n === (p.minutesPct ?? null)) return;
+    p.minutesPct = n;
+    if(inp) inp.value = n === null ? '' : n;
+  } else if(field === 'releaseClause'){
+    v = v.slice(0,40);
+    if(v === (p.releaseClause || '')) return;
+    p.releaseClause = v;
+  } else return;
+  await saveData();
+  showToast('Guardado.');
+}
+
 /* ---------------- métricas físicas por posição ---------------- */
 // Cada métrica pode ter uma escala:
 //  - 3 níveis (bad / good): se good > bad, mais é melhor; se good < bad, menos é melhor. Mostra Fraco / Médio / Bom.
@@ -5411,6 +5506,7 @@ function renderReportTabHtml(p){
             ${p.tmUrl ? `<a class="mv-date" href="${escapeHtml(p.tmUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">Ver no Transfermarkt ↗</a>` : ''}
           </div>
         </div>
+        ${playerExtrasHtml(p)}
         <div class="section">
           <div class="mv-label">Informações sobre o jogador</div>
           <textarea id="infoText" class="report-textarea" style="min-height:110px;" rows="5" placeholder="Informações gerais sobre o jogador (contexto, agente, situação contratual, características…)" oninput="onInfoInput('${p.id}', this.value)" onblur="flushInfo('${p.id}')">${escapeHtml(p.info || '')}</textarea>
