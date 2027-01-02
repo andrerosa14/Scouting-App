@@ -486,6 +486,13 @@
   .note-type-pill.t-nivel.lvl-c{color:var(--status-follow);border-color:var(--status-follow);}
   .note p{margin:0;font-size:14px;white-space:pre-wrap;}
   .note-form textarea{width:100%;background:var(--pitch-panel-raise);border:1px solid var(--line);color:var(--chalk);border-radius:var(--radius);padding:10px;font-size:14px;min-height:70px;resize:vertical;margin-top:10px;}
+  @media (pointer:coarse){ .note-form textarea{min-height:120px;font-size:16px;} #noteEditText{min-height:120px;font-size:16px;} .report-textarea{font-size:16px;} }
+  .ta-grip{display:none;}
+  @media (pointer:coarse){
+    .ta-grip{display:flex;align-items:center;justify-content:center;height:30px;margin-top:4px;border:1px dashed var(--line);border-radius:var(--radius);background:var(--pitch-panel-raise);touch-action:none;cursor:ns-resize;-webkit-user-select:none;user-select:none;}
+    .ta-grip span{display:block;width:56px;height:5px;border-radius:3px;background:var(--muted);opacity:.7;}
+    .note-form textarea,.report-textarea,#noteEditText,#infoText{vertical-align:top;}
+  }
   .note-form{margin-bottom:14px;}
   .note-form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:8px;}
 
@@ -6948,6 +6955,31 @@ async function init(){
   }
   await connectAndLoad();
 }
+/* ---------- campos de texto que crescem com o conteúdo (iPad não tem pega de redimensionar) ---------- */
+const AUTOGROW_SEL = '.note-form textarea, #noteEditText, #infoText, #reportText, textarea[id^="gpn_"], #tsMobileNoteTextarea, #tsSlotEditNotes, .ts-slot-note-box textarea, .ts-pending-note-box textarea';
+function autoGrow(ta){
+  if(!ta || ta.tagName!=='TEXTAREA') return;
+  if(ta.scrollHeight > ta.clientHeight + 2){ ta.style.height = (ta.scrollHeight + 6) + 'px'; }
+}
+document.addEventListener('input', e=>{ if(e.target.matches && e.target.matches(AUTOGROW_SEL)) autoGrow(e.target); });
+document.addEventListener('focusin', e=>{ if(e.target.matches && e.target.matches(AUTOGROW_SEL)) autoGrow(e.target); });
+/* pega para aumentar/diminuir a caixa com o dedo (ecrãs tácteis) */
+function addGrip(ta){
+  const n = ta.nextElementSibling;
+  if(n && n.classList && n.classList.contains('ta-grip')) return;
+  const g = document.createElement('div');
+  g.className = 'ta-grip';
+  g.setAttribute('role','separator'); g.setAttribute('aria-label','Arrastar para aumentar ou diminuir a caixa de texto');
+  g.innerHTML = '<span></span>';
+  let startY = 0, startH = 0, drag = false;
+  g.addEventListener('pointerdown', e=>{ drag = true; startY = e.clientY; startH = ta.getBoundingClientRect().height; try{ g.setPointerCapture(e.pointerId); }catch(_){} e.preventDefault(); });
+  g.addEventListener('pointermove', e=>{ if(!drag) return; const h = Math.max(90, Math.round(startH + (e.clientY - startY))); ta.style.height = h + 'px'; });
+  const end = ()=>{ drag = false; };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  ta.insertAdjacentElement('afterend', g);
+}
+function syncTextareas(){ document.querySelectorAll(AUTOGROW_SEL).forEach(ta=>{ autoGrow(ta); addGrip(ta); }); }
+new MutationObserver(syncTextareas).observe(document.body,{childList:true,subtree:true});
 init();
 </script>
 </body>
